@@ -54,10 +54,11 @@ export async function resolveCoupon({ code, userId, product, productIds = [produ
   return coupon
 }
 
+const welcomeExcluded = (slugs) => slugs.some((slug) => growth.WELCOME_EXCLUDED_SLUGS.includes(String(slug).toLowerCase()))
+
 // The welcome coupon, when it can be used by this user on this order; otherwise null (never an error, it is automatic).
 async function usableWelcomeCoupon({ userId, productIds, pricePaise, slugs = [] }) {
-  if (!growth.WELCOME_COUPON) return null
-  if (slugs.some((slug) => growth.WELCOME_EXCLUDED_SLUGS.includes(String(slug).toLowerCase()))) return null
+  if (!growth.WELCOME_COUPON || welcomeExcluded(slugs)) return null
   try {
     return await resolveCoupon({ code: growth.WELCOME_COUPON, userId, productIds, pricePaise })
   } catch (err) {
@@ -67,10 +68,21 @@ async function usableWelcomeCoupon({ userId, productIds, pricePaise, slugs = [] 
 }
 
 // The one discount source plus optional store credit, applied to `basePaise`.
-// Which source wins is decided in growth/discounts.js; this turns it into rupees.
+// Which source may apply is decided in growth/discounts.js; this turns it into rupees. A teacher or partner code beats
+// everything. Between the welcome offer and the friend discount the student always gets the larger one.
 async function applySource({ basePaise, productIds, slugs, code, user, attribution, useCredit }) {
-  const decision = await classifyCode({ code, user, attribution })
+  let decision = await classifyCode({ code, user, attribution })
+  // Typing the welcome code must not cost a student a bigger friend discount they already have.
+  if (decision.source === 'coupon' && decision.code === growth.WELCOME_COUPON) {
+    if (welcomeExcluded(slugs)) throw badRequest('This coupon does not apply to this item')
+    const linked = await classifyCode({ code: '', user, attribution })
+    if (linked.source === 'referral') {
+      const welcomePaise = discountFor(await resolveCoupon({ code: decision.code, userId: user?._id, productIds, pricePaise: basePaise }), basePaise)
+      if (flatDiscount(basePaise, growth.FRIEND_DISCOUNT) >= welcomePaise) decision = linked
+    }
+  }
   let coupon = null
+  let notice = decision.notice ?? null
   let discountPaise = 0
   let label = null
   let auto = false
@@ -85,6 +97,14 @@ async function applySource({ basePaise, productIds, slugs, code, user, attributi
   } else if (decision.source === 'referral') {
     discountPaise = flatDiscount(basePaise, growth.FRIEND_DISCOUNT)
     label = 'Friend discount'
+    const welcome = await usableWelcomeCoupon({ userId: user?._id, productIds, pricePaise: basePaise, slugs })
+    if (welcome && discountFor(welcome, basePaise) > discountPaise) {
+      coupon = welcome
+      discountPaise = discountFor(welcome, basePaise)
+      label = `Welcome offer ${welcome.code}`
+      notice = 'The welcome offer saves you more than the friend discount, so it is used instead.'
+      auto = true
+    }
   } else {
     // Nothing else applies, so the welcome offer does, without the student typing anything.
     coupon = await usableWelcomeCoupon({ userId: user?._id, productIds, pricePaise: basePaise, slugs })
@@ -100,14 +120,14 @@ async function applySource({ basePaise, productIds, slugs, code, user, attributi
   const creditPaise = useCredit ? Math.min(creditAvailable, Math.max(0, afterDiscount - MIN_CHARGE_PAISE)) : 0
 
   return {
-    source: auto ? 'coupon' : decision.source,
+    source: coupon ? 'coupon' : decision.source,
     auto,
     coupon,
     teacher: decision.teacher ?? null,
     referral: decision.referral ?? null,
     referrer: decision.referrer ?? null,
     label,
-    notice: decision.notice ?? null,
+    notice,
     codeDiscountPaise: discountPaise,
     creditAvailable,
     creditPaise,
@@ -133,6 +153,8 @@ export async function quote({ product, code, user, attribution, useCredit }) {
 export const growthOrderFields = (priced) => ({
   couponCode: priced.coupon?.code,
   discountSource: priced.source,
+  // The one code behind the discount, whichever kind it was. Sales are reported against it.
+  discountCode: priced.source === 'none' ? undefined : (priced.coupon?.code ?? priced.teacher?.code ?? priced.referral?.code ?? priced.referrer?.referralCode),
   ...(priced.teacher ? { teacherId: priced.teacher._id, teacherCode: priced.teacher.code, commissionPercent: priced.teacher.commissionPercent } : {}),
   creditPaise: priced.creditPaise,
 })

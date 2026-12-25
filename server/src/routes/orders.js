@@ -55,9 +55,11 @@ async function assertNotOwned(userId, product) {
 // The friend discount is attached to the account the first time an order uses it, and only one unpaid order
 // at a time may carry it, so two open orders can never both take the discount.
 async function referralFor(user, priced) {
-  if (priced.source !== 'referral') return undefined
+  // Set when the friend code is in play, including when the bigger welcome offer is what the student gets: the friend
+  // who invited them is still credited.
+  if (!priced.referral && !priced.referrer) return undefined
   const referral = priced.referral ?? (await attachReferral(user, priced.referrer))
-  await Order.updateMany({ user: user._id, status: 'pending', discountSource: 'referral' }, { $set: { status: 'cancelled' } })
+  await Order.updateMany({ user: user._id, status: 'pending', referralId: { $exists: true } }, { $set: { status: 'cancelled' } })
   return referral?._id
 }
 

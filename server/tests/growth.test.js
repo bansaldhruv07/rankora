@@ -1109,6 +1109,33 @@ describe('growth: referrals and teacher program', () => {
       assert.equal(typedCoupon.total, 80)
     })
 
+    it('gives the larger of itself and the friend discount, and the referrer is still credited', async () => {
+      await note('big', 80000)
+      await welcome()
+      const { referrer, friend } = await referrerAndFriend()
+      const quoted = (await friend.agent.post('/api/products/big/quote').send({})).body.data
+      assert.equal(quoted.couponCode, 'WELCOME10')
+      assert.equal(quoted.total, 720) // 10% of 800 beats Rs 50
+      const typed = (await friend.agent.post('/api/products/big/quote').send({ coupon: 'WELCOME10' })).body.data
+      assert.equal(typed.total, 720) // never both
+      const { id, amount } = await place(friend.agent, { product: 'big' })
+      assert.equal(amount, 72000)
+      const order = await confirm(id)
+      assert.equal(order.discountCode, 'WELCOME10')
+      assert.ok(order.referralId)
+      await runGrowthMaintenance(later())
+      assert.equal(await creditBalance(new mongoose.Types.ObjectId(referrer.user.id)), 5000)
+    })
+
+    it('typing the welcome code never loses a bigger friend discount', async () => {
+      await note('small', 10000)
+      await welcome()
+      const { friend } = await referrerAndFriend()
+      const typed = (await friend.agent.post('/api/products/small/quote').send({ coupon: 'WELCOME10' })).body.data
+      assert.equal(typed.discountSource, 'referral')
+      assert.equal(typed.total, 50)
+    })
+
     it('is not applied to the whole-JEE pack, which only a teacher code discounts', async () => {
       await note('jee-complete-pcm', 40000)
       await welcome()
@@ -1119,7 +1146,8 @@ describe('growth: referrals and teacher program', () => {
       assert.equal(plain.discountSource, 'none')
       assert.equal(plain.autoApplied, false)
       assert.equal(plain.total, 400)
-      // Even typing the code does not make it cheaper there... it is refused only if it cannot apply; here it is a normal coupon.
+      const typed = await guest.post('/api/products/jee-complete-pcm/quote').send({ coupon: 'WELCOME10' })
+      assert.equal(typed.status, 400)
       const withTeacher = (await (await registerUser()).agent.post('/api/products/jee-complete-pcm/quote').send({ coupon: teacher.code })).body.data
       assert.equal(withTeacher.discountSource, 'teacher')
       assert.equal(withTeacher.total, 340) // 15% off
@@ -1158,7 +1186,7 @@ describe('growth: referrals and teacher program', () => {
 
     it('reports both flags and the rates in the public features endpoint', async () => {
       const res = await client().get('/api/growth/features')
-      assert.deepEqual(res.body.data, { welcome: null, referrals: true, teachers: true, friendDiscount: 50, referrerCredit: 50, refundWindowDays: 7, monthlyCap: 10, giftTiers: [{ friends: 5, value: 500 }, { friends: 10, value: 1500 }, { friends: 25, value: 5000 }], bigPackPoints: 3 })
+      assert.deepEqual(res.body.data, { welcome: null, referrals: true, teachers: true, friendDiscount: 50, referrerCredit: 50, refundWindowDays: 7, monthlyCap: 10, giftTiers: [{ friends: 5, value: 150 }, { friends: 10, value: 350 }, { friends: 25, value: 1000 }], bigPackPoints: 3 })
     })
 
     it('keeps the unique indexes the programs rely on', async () => {

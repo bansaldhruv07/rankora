@@ -34,6 +34,8 @@ const orderSchema = new mongoose.Schema(
     offerKey: String,
     teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher' },
     teacherCode: { type: String, uppercase: true, trim: true },
+    // The code behind the discount on this order (coupon, teacher/partner or friend code).
+    discountCode: { type: String, uppercase: true, trim: true },
     referralId: { type: mongoose.Schema.Types.ObjectId, ref: 'Referral' },
     // Store credit spent on this order (not part of discountPaise): amountPaise = list - discount - credit.
     creditPaise: { type: Number, default: 0, min: 0, validate: Number.isInteger },

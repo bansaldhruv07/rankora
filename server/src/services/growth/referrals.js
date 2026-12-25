@@ -91,7 +91,8 @@ export async function onReferredOrderConfirmed(order, now = new Date()) {
   const referral = await Referral.findOne({ referred: order.user })
   if (!referral || referral.status !== 'attached') return null
 
-  if (order.discountSource === 'referral' && String(order.referralId) === String(referral._id)) {
+  // referralId is only set when the friend code was in play, so a bigger welcome offer does not cost the referrer.
+  if (order.discountSource !== 'teacher' && String(order.referralId) === String(referral._id)) {
     const paidAt = order.paidAt ?? now
     const [from, to] = monthBounds(paidAt)
     const rewardsThisMonth = await Referral.countDocuments({
