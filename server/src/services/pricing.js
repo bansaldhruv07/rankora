@@ -93,7 +93,7 @@ async function applySource({ basePaise, productIds, slugs, code, user, attributi
     label = `Coupon ${coupon.code}`
   } else if (decision.source === 'teacher') {
     discountPaise = percentDiscount(basePaise, decision.teacher.discountPercent)
-    label = `Teacher code ${decision.teacher.code}`
+    label = `${decision.teacher.type === 'partner' ? 'Partner' : 'Teacher'} code ${decision.teacher.code}`
   } else if (decision.source === 'referral') {
     discountPaise = flatDiscount(basePaise, growth.FRIEND_DISCOUNT)
     label = 'Friend discount'

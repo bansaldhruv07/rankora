@@ -24,6 +24,8 @@ export async function qualifiedStudentCount(teacherId, now = new Date()) {
 // or issued bonus is never touched. Nothing is paid or issued here.
 export async function evaluateMilestones(teacherId, now = new Date()) {
   const students = await qualifiedStudentCount(teacherId, now)
+  // Gift milestones are for teachers only.
+  if (await Teacher.exists({ _id: oid(teacherId), type: 'partner' })) return students
   for (const milestone of growth.MILESTONES) {
     const existing = await TeacherBonus.findOne({ teacher: oid(teacherId), milestone: milestone.students })
     if (students >= milestone.students) {

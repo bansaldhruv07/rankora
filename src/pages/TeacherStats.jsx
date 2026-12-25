@@ -83,7 +83,7 @@ export default function TeacherStats() {
 
   return (
     <>
-      <PageHeader eyebrow="Teacher dashboard" title={data ? `Hello, ${data.teacher.name.split(' ')[0]}` : 'Your dashboard'} description="Your students, sales and commission. This page is private: do not share the link.">
+      <PageHeader eyebrow={data?.teacher.type === 'partner' ? 'Partner dashboard' : 'Teacher dashboard'} title={data ? `Hello, ${data.teacher.name.split(' ')[0]}` : 'Your dashboard'} description="Your students, sales and commission. This page is private: do not share the link.">
         {data && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-line bg-surface px-3.5 py-1.5 font-mono text-sm font-semibold tracking-wide">{data.teacher.code}</span>
@@ -130,6 +130,7 @@ export default function TeacherStats() {
               <Stat icon={Award} label="Qualified students" value={data.stats.qualifiedStudents} hint="Different students who have paid." />
             </div>
 
+            {data.teacher.type !== 'partner' && (
             <Card className="p-5 sm:p-7">
               <h2 className="text-xl font-semibold">Milestone bonuses</h2>
               {data.stats.nextMilestone ? (
@@ -164,6 +165,7 @@ export default function TeacherStats() {
                 </ul>
               )}
             </Card>
+            )}
 
             <div>
               <h2 className="text-xl font-semibold">Month by month</h2>

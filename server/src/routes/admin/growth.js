@@ -36,6 +36,7 @@ const createSchema = z.object({
   phone,
   email: email.nullable().optional(),
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4,16}$/, 'Use 4 to 16 letters or numbers').optional(),
+  type: z.enum(['teacher', 'partner']).optional(),
   discountPercent: percent.optional(),
   commissionPercent: percent.optional(),
   notes: z.string().trim().max(500).optional(),
@@ -44,6 +45,7 @@ const updateSchema = z.object({
   name: z.string().trim().min(2).max(80),
   phone,
   email: email.nullable(),
+  type: z.enum(['teacher', 'partner']),
   discountPercent: percent,
   commissionPercent: percent,
   active: z.boolean(),
@@ -58,6 +60,7 @@ const teacherView = (teacher, stats) => ({
   name: teacher.name,
   phone: teacher.phone,
   email: teacher.email ?? null,
+  type: teacher.type,
   code: teacher.code,
   discountPercent: teacher.discountPercent,
   commissionPercent: teacher.commissionPercent,
@@ -104,10 +107,12 @@ router.post(
       phone: body.phone,
       email: body.email ?? undefined,
       code,
+      type: body.type,
       statsToken: newStatsToken(),
       notes: body.notes ?? '',
       ...(body.discountPercent !== undefined ? { discountPercent: body.discountPercent } : {}),
-      ...(body.commissionPercent !== undefined ? { commissionPercent: body.commissionPercent } : {}),
+      // Partners earn nothing unless a rate is set for them.
+      ...(body.commissionPercent !== undefined ? { commissionPercent: body.commissionPercent } : body.type === 'partner' ? { commissionPercent: 0 } : {}),
     })
     await audit(req, 'teacher.create', { type: 'teacher', id: teacher._id, summary: `Created teacher ${teacher.name} (${teacher.code})` })
     ok(res, teacherView(teacher), undefined, 201)

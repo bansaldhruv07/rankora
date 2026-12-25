@@ -17,6 +17,7 @@ const { runGrowthMaintenance } = await import('../src/services/growth/maintenanc
 const { toCsv } = await import('../src/services/growth/csv.js')
 const { commissionFor } = await import('../src/services/growth/sales.js')
 const { flatDiscount, percentDiscount } = await import('../src/services/pricing.js')
+const { codeReport } = await import('../src/services/growth/codeReport.js')
 
 const DAY = 86400000
 // The shipped default is no refund window; most tests below exercise the window itself, so they start from 7 days.
@@ -1200,5 +1201,37 @@ describe('growth: referrals and teacher program', () => {
       assert.ok((await names(CreditEntry)).includes('type_1_order_1'))
       assert.ok((await names(User)).includes('referralCode_1'))
     })
+  })
+})
+
+describe('growth: partner codes', () => {
+  before(startDb)
+  after(stopDb)
+  beforeEach(async () => {
+    Object.assign(growth, DEFAULTS)
+    await resetDb()
+  })
+
+  it('gives a partner their own discount, no default commission, no milestones, and reports their sales', async () => {
+    const admin = await adminAgent()
+    await note('partner-note', 10000)
+    const partner = await teacherByAdmin(admin, { name: 'Campus Creator', type: 'partner', code: 'CREATOR15', discountPercent: 15 })
+    assert.equal(partner.type, 'partner')
+    assert.equal(partner.commissionPercent, 0)
+
+    const buyer = await registerUser()
+    const { res, id, amount } = await place(buyer.agent, { product: 'partner-note', coupon: 'CREATOR15' })
+    assert.equal(res.status, 201, JSON.stringify(res.body))
+    assert.equal(amount, 8500)
+    const order = await confirm(id)
+    assert.equal(order.discountCode, 'CREATOR15')
+    assert.equal(order.commissionPaise ?? 0, 0)
+
+    growth.MILESTONES = [{ students: 1, giftValuePaise: 50000 }]
+    await runGrowthMaintenance(later())
+    assert.equal(await TeacherBonus.countDocuments(), 0)
+
+    const rows = await codeReport({ providers: ['razorpay', 'mock'] })
+    assert.deepEqual(rows.map((r) => [r.code, r.owner, r.orders, r.revenuePaise]), [['CREATOR15', 'Campus Creator (partner)', 1, 8500]])
   })
 })

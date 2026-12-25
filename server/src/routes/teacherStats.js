@@ -25,7 +25,7 @@ router.get(
     await maintainIfDue()
     const [stats, monthly, recent] = await Promise.all([statsForTeachers([teacher._id]), monthlyBreakdown(teacher._id), recentSales(teacher._id)])
     ok(res, {
-      teacher: { name: teacher.name, code: teacher.code, partnerTeacher: teacher.partnerTeacher, studentDiscountPercent: teacher.discountPercent, active: teacher.active && !teacher.blocked },
+      teacher: { name: teacher.name, type: teacher.type, code: teacher.code, partnerTeacher: teacher.partnerTeacher, studentDiscountPercent: teacher.discountPercent, active: teacher.active && !teacher.blocked },
       stats: presentStats(stats.get(String(teacher._id))),
       monthly,
       recent,

@@ -9,7 +9,7 @@ import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { formatLongDate, formatPrice } from '../../utils/format'
 
-const EMPTY = { name: '', phone: '', email: '', code: '', discountPercent: '', commissionPercent: '' }
+const EMPTY = { type: 'teacher', name: '', phone: '', email: '', code: '', discountPercent: '', commissionPercent: '' }
 
 function NewTeacher({ onClose, onCreated }) {
   const toast = useToast()
@@ -25,6 +25,7 @@ function NewTeacher({ onClose, onCreated }) {
       const { data } = await api('/admin/growth/teachers', {
         method: 'POST',
         body: {
+          type: form.type,
           name: form.name.trim(),
           phone: form.phone.trim(),
           ...(form.email.trim() ? { email: form.email.trim() } : {}),
@@ -33,7 +34,7 @@ function NewTeacher({ onClose, onCreated }) {
           ...(percent(form.commissionPercent) !== undefined ? { commissionPercent: percent(form.commissionPercent) } : {}),
         },
       })
-      toast({ title: 'Teacher added', description: `Their code is ${data.code}.` })
+      toast({ title: form.type === 'partner' ? 'Partner added' : 'Teacher added', description: `Their code is ${data.code}.` })
       onCreated(data)
     } catch (err) {
       setState({ busy: false, errors: Object.fromEntries((err.details ?? []).map((d) => [d.field, d.message])), message: err.message })
@@ -41,14 +42,18 @@ function NewTeacher({ onClose, onCreated }) {
   }
 
   return (
-    <Modal open onClose={onClose} title="Add a teacher" description="They get a code for their students and a private link to see their numbers. There is no teacher sign-up." size="md">
+    <Modal open onClose={onClose} title="Add a teacher or partner" description="They get a code for their students and a private link to see their numbers. There is no teacher sign-up." size="md">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+        <Field as="select" label="Type" value={form.type} onChange={set('type')} className="sm:col-span-2" hint="Partners get no gift milestones, and no commission unless you set one.">
+          <option value="teacher">Teacher</option>
+          <option value="partner">Partner (ambassador or creator)</option>
+        </Field>
         <Field label="Name" value={form.name} onChange={set('name')} maxLength={80} error={state.errors.name} className="sm:col-span-2" autoFocus />
         <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={state.errors.phone} hint="Used to stop them using their own code." />
         <Field label="Email (optional)" type="email" value={form.email} onChange={set('email')} error={state.errors.email} hint="Also used to stop self-use." />
         <Field label="Code (optional)" value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} maxLength={16} error={state.errors.code} hint="4 to 16 letters or numbers. Left empty, one is made from the name." className="sm:col-span-2" />
-        <Field label="Student discount % (optional)" type="number" min="0" max="90" value={form.discountPercent} onChange={set('discountPercent')} error={state.errors.discountPercent} hint="Empty uses the default." />
-        <Field label="Commission % (optional)" type="number" min="0" max="90" value={form.commissionPercent} onChange={set('commissionPercent')} error={state.errors.commissionPercent} hint="Empty uses the default." />
+        <Field label="Buyer discount % (optional)" type="number" min="0" max="90" value={form.discountPercent} onChange={set('discountPercent')} error={state.errors.discountPercent} hint="Empty uses the default." />
+        <Field label="Commission % (optional)" type="number" min="0" max="90" value={form.commissionPercent} onChange={set('commissionPercent')} error={state.errors.commissionPercent} hint={form.type === 'partner' ? 'Empty means no commission.' : 'Empty uses the default.'} />
         {state.message && !Object.keys(state.errors).length && (
           <p role="alert" className="text-sm text-ember-700 sm:col-span-2">
             {state.message}
@@ -59,7 +64,7 @@ function NewTeacher({ onClose, onCreated }) {
             Cancel
           </Button>
           <Button type="submit" variant="accent" disabled={state.busy || !form.name.trim() || !form.phone.trim()}>
-            {state.busy ? 'Adding…' : 'Add teacher'}
+            {state.busy ? 'Adding…' : form.type === 'partner' ? 'Add partner' : 'Add teacher'}
           </Button>
         </div>
       </form>
@@ -125,7 +130,7 @@ export default function Teachers() {
             rows={data}
             empty="No teachers yet. Add the first one to give them a code."
             columns={[
-              { key: 'name', label: 'Teacher', render: (t) => <Link to={`/admin/teachers/${t.id}`} className="font-semibold hover:text-ember-600">{t.name}<span className="ml-2 font-mono text-xs text-ink-500">{t.code}</span>{t.partnerTeacher && <span className="ml-2 text-xs text-sage-700">Partner</span>}</Link> },
+              { key: 'name', label: 'Teacher', render: (t) => <Link to={`/admin/teachers/${t.id}`} className="font-semibold hover:text-ember-600">{t.name}<span className="ml-2 font-mono text-xs text-ink-500">{t.code}</span>{t.type === 'partner' ? <span className="ml-2 text-xs text-sage-700">Partner</span> : t.partnerTeacher && <span className="ml-2 text-xs text-sage-700">Partner Teacher</span>}</Link> },
               { key: 'clicks', label: 'Clicks', align: 'right', render: (t) => t.stats.clicks },
               { key: 'students', label: 'Students', align: 'right', render: (t) => t.stats.paidStudents },
               { key: 'orders', label: 'Orders', align: 'right', render: (t) => t.stats.orders },
