@@ -7,9 +7,8 @@ import { BUNDLE_POSTERS } from '../../data/bundlePosters'
 import { useAuth } from '../../hooks/useAuth'
 import { useApi } from '../../hooks/useApi'
 import { useDaysToExam } from '../../hooks/useDaysToExam'
-import { useSampleLink } from '../../hooks/useSampleLink'
 import { SITE, isLink } from '../../data/site'
-import { ROUTES, notePath } from '../../utils/routes'
+import { FREE_CHAPTER_PATH, ROUTES, notePath } from '../../utils/routes'
 import { cn } from '../../utils/cn'
 import { formatPrice } from '../../utils/format'
 import { AtomArt, BulbArt, PencilArt, SparkleArt } from '../common/Clipart'
@@ -140,7 +139,6 @@ function PosterFan({ bySlug }) {
 }
 
 export default function Hero() {
-  const sampleTo = useSampleLink()
   const days = useDaysToExam()
   const { data: bundles } = useApi('/products?kind=bundle&limit=20')
   const bySlug = new Map((bundles ?? []).map((bundle) => [bundle.slug, bundle]))
@@ -185,7 +183,7 @@ export default function Hero() {
             <Button to={ROUTES.notes} variant="accent" size="md" iconRight={ArrowRight}>
               Browse the notes
             </Button>
-            <Button to={sampleTo} variant="outline" size="md" icon={BookOpen}>
+            <Button to={FREE_CHAPTER_PATH} variant="outline" size="md" icon={BookOpen}>
               See a free sample
             </Button>
           </div>

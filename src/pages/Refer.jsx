@@ -296,6 +296,8 @@ export default function Refer() {
   const tiers = data?.gifts?.tiers ?? features.giftTiers ?? []
   const topGift = tiers.length ? tiers[tiers.length - 1].value : 0
   const link = data ? `${window.location.origin}/?ref=${data.code}` : ''
+  // Until the server has answered there are no amounts to show, so nothing that quotes one is drawn.
+  const known = features.loaded || Boolean(data)
   const ready = features.loaded && !authLoading
 
   const steps = [
@@ -324,9 +326,15 @@ export default function Refer() {
               Refer and earn · Gift cards*
             </p>
             <h1 className="animate-rise stagger text-5xl font-semibold leading-[1.05] lg:text-6xl" style={{ '--d': '70ms' }}>
-              Give {formatPrice(friend)}.
-              <br />
-              Get <span className="marker">{formatPrice(credit)}</span>.
+              {known ? (
+                <>
+                  Give {formatPrice(friend)}.
+                  <br />
+                  Get <span className="marker">{formatPrice(credit)}</span>.
+                </>
+              ) : (
+                <>Refer a friend, earn credit.</>
+              )}
               {topGift > 0 && <span className="mt-3 block text-3xl leading-tight text-ember-600 sm:text-4xl">Win gift cards up to {formatPrice(topGift)}*</span>}
             </h1>
             <p className="animate-rise stagger mt-4 max-w-lg text-base leading-relaxed text-ink-600 sm:text-lg" style={{ '--d': '150ms' }}>
@@ -361,13 +369,17 @@ export default function Refer() {
 
           <div className="space-y-5">
             <GiftCardPair />
-            <Ticket friend={friend} credit={credit} />
+            {known ? <Ticket friend={friend} credit={credit} /> : <div aria-hidden="true" className="h-40 animate-pulse rounded-3xl bg-ivory-200" />}
             <TierStrip tiers={tiers} />
           </div>
         </div>
       </section>
 
       <div className="page-container space-y-12 py-10 sm:space-y-16 sm:py-14">
+        {!known ? (
+          <div role="status" aria-busy="true" aria-label="Loading referral details" className="h-64 animate-pulse rounded-3xl bg-ivory-200" />
+        ) : (
+          <>
         <ol className="grid gap-4 md:grid-cols-3" aria-label="How it works">
           {steps.map((step, index) => (
             <Reveal as="li" key={step.title} delay={index * 90} className="group relative rounded-2xl border border-line bg-surface p-5 transition duration-300 hover:-translate-y-1 hover:border-ember-500/50 hover:shadow-soft">
@@ -425,6 +437,8 @@ export default function Refer() {
             <h2 id="good-to-know" className="text-2xl font-semibold">Good to know</h2>
             <Accordion className="mt-4" items={faqs.map((f) => ({ question: f.question, answer: f.answer }))} defaultOpen={-1} />
           </section>
+        )}
+          </>
         )}
       </div>
     </>
