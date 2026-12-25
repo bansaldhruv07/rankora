@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Check, Crown, Layers } from 'lucide-react'
 import PageHeader from '../components/common/PageHeader'
+import ChapterCount from '../components/store/ChapterCount'
 import FaqSection from '../components/home/FaqSection'
 import Button from '../components/ui/Button'
 import Reveal from '../components/ui/Reveal'
@@ -79,7 +80,10 @@ export default function Pricing() {
                   {subjectPacks.map((pack) => (
                     <li key={pack.id}>
                       <Link to={notePath(pack.slug)} className="group flex items-center justify-between rounded-xl border border-white/15 px-4 py-3 transition hover:border-ember-400 hover:bg-white/5">
-                        <span className="font-semibold">{SUBJECT_NAME[pack.subject] ?? pack.title}</span>
+                        <span className="flex flex-wrap items-center gap-2 font-semibold">
+                          {SUBJECT_NAME[pack.subject] ?? pack.title}
+                          <ChapterCount count={pack.items?.length} solid />
+                        </span>
                         <span className="flex items-center gap-2 text-sm text-white/80">
                           {formatPrice(pack.price)}
                           <ArrowRight size={15} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
@@ -104,6 +108,7 @@ export default function Pricing() {
                   {allPack.savings && <s className="text-lg text-ink-400">{formatPrice(allPack.savings.referencePrice)}</s>}
                 </p>
                 <p className="mt-2 text-ink-600">Physics, Chemistry and Mathematics together.</p>
+                <ChapterCount count={allPack.items?.length} size="lg" className="mt-4" />
                 <Bullets items={['The full JEE syllabus in one pack', allPack.savings ? `Save ${formatPrice(allPack.savings.amount)} on the list price` : 'One payment for every chapter', 'New chapters unlock automatically']} />
                 <div className="mt-auto pt-8">
                   <Button to={notePath(allPack.slug)} variant="accent" size="lg" className="w-full" iconRight={ArrowRight}>

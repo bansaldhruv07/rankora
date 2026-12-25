@@ -9,6 +9,7 @@ import Chip from '../components/ui/Chip'
 import EmptyState from '../components/ui/EmptyState'
 import SearchInput from '../components/ui/SearchInput'
 import Select from '../components/ui/Select'
+import { BUNDLE_POSTERS } from '../data/bundlePosters'
 import { useAuth } from '../hooks/useAuth'
 import { useApi } from '../hooks/useApi'
 import { api } from '../lib/api'
@@ -25,13 +26,10 @@ const SORTS = [
 ]
 const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback)
 
-// The artwork for each bundle. A poster is shown even before its bundle exists (it then says "Coming soon").
-const ALL_BUNDLE = { slug: 'jee-complete-pcm', image: '/bundles/complete.webp', alt: 'Complete JEE bundle: short handwritten notes for Physics, Chemistry and Maths, Class 11 and 12' }
-const SUBJECT_BUNDLES = [
-  { slug: 'physics-complete', image: '/bundles/physics.webp', alt: 'Complete Physics: short handwritten notes, Class 11 and 12' },
-  { slug: 'chemistry-complete', image: '/bundles/chemistry.webp', alt: 'Complete Chemistry: short handwritten notes, Class 11 and 12' },
-  { slug: 'mathematics-complete', image: '/bundles/mathematics.webp', alt: 'Complete Maths: short handwritten notes, Class 11 and 12' },
-]
+// A poster is shown even before its bundle exists (it then says "Coming soon").
+const posterOf = (slug) => ({ slug, ...BUNDLE_POSTERS[slug] })
+const ALL_BUNDLE = posterOf('jee-complete-pcm')
+const SUBJECT_BUNDLES = ['physics-complete', 'chemistry-complete', 'mathematics-complete'].map(posterOf)
 
 // The notes marketplace. Everything shown here is a published product from the catalogue API.
 export default function Notes() {

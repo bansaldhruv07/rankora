@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { posterFor } from '../../data/bundlePosters'
 import { assetUrl } from '../../lib/api'
 import { CLASS_LABELS } from '../../utils/format'
 import { cn } from '../../utils/cn'
@@ -44,7 +45,7 @@ MOTIFS.mixed = (
   </g>
 )
 
-// A uploaded cover image wins; otherwise a designed cover is generated from the note's metadata.
+// An uploaded cover image wins, then a pack's poster; otherwise a designed cover is generated from the note's metadata.
 export default function ProductCover({ product, className, compact = false }) {
   const theme = coverTheme(product.subject)
   const motif = MOTIFS[product.subject] ?? MOTIFS.mixed
@@ -53,9 +54,11 @@ export default function ProductCover({ product, className, compact = false }) {
   if (product.coverUrl) {
     return (
       // An uploaded cover is already a finished design: show it whole, in its own proportions, with nothing drawn over it.
-      <UploadedCover product={product} className={className} />
+      <PictureCover src={assetUrl(product.coverUrl)} title={product.title} className={className} />
     )
   }
+  const poster = posterFor(product)
+  if (poster) return <PictureCover src={poster.image} title={product.title} className={className} />
 
   const kindLabel = product.kind === 'bundle' ? 'Bundle' : product.chapter || theme.label
   return (
@@ -95,13 +98,13 @@ export default function ProductCover({ product, className, compact = false }) {
 
 // The frame only reserves a portrait-shaped placeholder while the image loads; once it has, the frame is exactly the
 // image's own size, so there is never empty space around or below it.
-function UploadedCover({ product, className }) {
+function PictureCover({ src, title, className }) {
   const [loaded, setLoaded] = useState(false)
   return (
     <div className={cn('relative isolate w-full overflow-hidden rounded-[0.35rem] bg-ivory-200 shadow-lift', !loaded && 'aspect-[3/4]', className)}>
       <img
-        src={assetUrl(product.coverUrl)}
-        alt={`Cover of ${product.title}`}
+        src={src}
+        alt={`Cover of ${title}`}
         loading="lazy"
         decoding="async"
         onLoad={() => setLoaded(true)}

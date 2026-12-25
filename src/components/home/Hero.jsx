@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpen, Check, Timer } from 'lucide-react'
 import AddToCartButton from '../cart/AddToCartButton'
 import Button from '../ui/Button'
+import ChapterCount from '../store/ChapterCount'
+import { BUNDLE_POSTERS } from '../../data/bundlePosters'
 import { useAuth } from '../../hooks/useAuth'
 import { useApi } from '../../hooks/useApi'
 import { useDaysToExam } from '../../hooks/useDaysToExam'
@@ -17,10 +19,10 @@ const HIGHLIGHTS = ['Physics, Chemistry, Maths', 'Class 11, 12 & JEE droppers', 
 
 // The three complete-subject packs, shown as their posters. Left to right: Physics, Chemistry, Maths.
 const POSTERS = [
-  { slug: 'physics-complete', image: '/bundles/physics.webp', alt: 'Complete Physics: short handwritten notes, Class 11 and 12', place: 'left-0 -rotate-6 hover:-rotate-2', delay: 260 },
-  { slug: 'chemistry-complete', image: '/bundles/chemistry.webp', alt: 'Complete Chemistry: short handwritten notes, Class 11 and 12', place: 'left-[31.5%] z-10 scale-[1.08] hover:scale-[1.14]', delay: 380 },
-  { slug: 'mathematics-complete', image: '/bundles/mathematics.webp', alt: 'Complete Maths: short handwritten notes, Class 11 and 12', place: 'right-0 rotate-6 hover:rotate-2', delay: 320 },
-]
+  { slug: 'physics-complete', place: 'left-0 -rotate-6 hover:-rotate-2', clear: 'pr-[18%]', delay: 260 },
+  { slug: 'chemistry-complete', place: 'left-[31.5%] z-10 scale-[1.08] hover:scale-[1.14]', delay: 380 },
+  { slug: 'mathematics-complete', place: 'right-0 rotate-6 hover:rotate-2', clear: 'pl-[18%]', delay: 320 },
+].map((poster) => ({ ...poster, ...BUNDLE_POSTERS[poster.slug] }))
 
 const RULED =
   'repeating-linear-gradient(to bottom, transparent 0, transparent 31px, color-mix(in srgb, var(--color-ink-900) 5%, transparent) 31px, color-mix(in srgb, var(--color-ink-900) 5%, transparent) 32px)'
@@ -83,21 +85,25 @@ function FounderPill() {
   )
 }
 
-// Always shown over the bottom of a poster: the price and Add to cart.
-function PosterBuy({ bundle }) {
+// Always shown over the bottom of a poster: the chapter count, the price and Add to cart. `clear` keeps the text out from
+// under the middle poster.
+function PosterBuy({ bundle, clear }) {
   const { access } = useAuth()
   const owned = access.productSlugs.includes(bundle.slug)
   return (
     <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-1.5 pt-8 sm:gap-1.5 sm:p-2.5 sm:pt-10">
-      <p className="flex flex-wrap items-baseline gap-x-2 text-white">
-        <span className="tabular font-display text-sm font-semibold leading-none sm:text-lg">{formatPrice(bundle.price)}</span>
-        {bundle.savings && (
-          <>
-            <s className="tabular hidden text-xs text-white/60 sm:inline">{formatPrice(bundle.savings.referencePrice)}</s>
-            <span className="hidden rounded-full bg-sage-500 px-1.5 py-0.5 text-[0.65rem] font-semibold leading-none text-white sm:inline">Save {bundle.savings.percent}%</span>
-          </>
-        )}
-      </p>
+      <div className={cn('flex flex-col gap-1 sm:gap-1.5', clear)}>
+        <ChapterCount count={bundle.items?.length} solid className="gap-1 whitespace-nowrap px-1.5 py-0.5 text-[0.62rem] sm:px-2 sm:text-xs [&>svg]:hidden sm:[&>svg]:block" />
+        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-white">
+          <span className="tabular font-display text-sm font-semibold leading-none sm:text-lg">{formatPrice(bundle.price)}</span>
+          {bundle.savings && (
+            <>
+              <s className="tabular hidden text-xs text-white/60 sm:inline">{formatPrice(bundle.savings.referencePrice)}</s>
+              <span className="hidden rounded-full bg-sage-500 px-1.5 py-0.5 text-[0.65rem] font-semibold leading-none text-white sm:inline">Save {bundle.savings.percent}%</span>
+            </>
+          )}
+        </p>
+      </div>
       {owned ? (
         <Button to={ROUTES.library} size="sm" variant="soft" className="w-full">
           In your library
@@ -127,7 +133,7 @@ function PosterFan({ bySlug }) {
             <Link to={bundle ? notePath(poster.slug) : ROUTES.notes} aria-label={bundle ? `${bundle.title}: see what is inside` : poster.alt} className="block">
               <img src={poster.image} alt={poster.alt} width="900" height="1125" fetchPriority="high" className="block aspect-[4/5] w-full object-cover" />
             </Link>
-            {bundle && <PosterBuy bundle={bundle} />}
+            {bundle && <PosterBuy bundle={bundle} clear={poster.clear} />}
           </div>
         )
       })}

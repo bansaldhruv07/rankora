@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BookOpen, Check, ChevronRight, Eye, FileText, Lock, ShieldCheck, Smartphone } from 'lucide-react'
 import BundleCard from '../components/store/BundleCard'
+import ChapterCount from '../components/store/ChapterCount'
 import PriceTag from '../components/store/PriceTag'
 import ProductCard from '../components/store/ProductCard'
 import SampleCover from '../components/store/SampleCover'
@@ -14,11 +15,13 @@ import Card from '../components/ui/Card'
 import WelcomeNote from '../components/pricing/WelcomeNote'
 import BundleHighlights from '../components/store/BundleHighlights'
 import EmptyState from '../components/ui/EmptyState'
+import { posterFor } from '../data/bundlePosters'
 import { useAuth } from '../hooks/useAuth'
 import { useApi } from '../hooks/useApi'
 import { CLASS_LABELS, formatPrice, pluralize } from '../utils/format'
 import { ROUTES, notesPath, readPath } from '../utils/routes'
 import { getSubjectTheme } from '../utils/subjectTheme'
+import { cn } from '../utils/cn'
 
 function Section({ eyebrow, title, children, className = '' }) {
   return (
@@ -85,9 +88,14 @@ function Detail({ product }) {
   const readLabel = progress ? `Continue reading · page ${progress.page}` : 'Start reading'
   const paragraphs = (product.description || '').split(/\n{2,}/).filter(Boolean)
   const items = product.items ?? []
+  const poster = isBundle ? posterFor(product) : null
+  // For a pack across subjects, the count is also split by subject.
+  const bySubject = ['physics', 'chemistry', 'mathematics']
+    .map((id) => [getSubjectTheme(id).label, items.filter((item) => item.subject === id).length])
+    .filter(([, count]) => count > 0)
 
   const facts = [
-    ['Format', isBundle ? `${pluralize(items.length, 'note')}, read online` : 'PDF, read online in JEEdge'],
+    ['Format', isBundle ? `${pluralize(items.length, 'chapter')}, read online` : 'PDF, read online in JEEdge'],
     product.pages > 0 && ['Length', pluralize(product.pages, 'page')],
     product.classLevel && ['Class', CLASS_LABELS[product.classLevel]],
     product.chapter && ['Chapter', product.chapter],
@@ -122,8 +130,10 @@ function Detail({ product }) {
             </ol>
           </nav>
 
-          <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)_21rem] lg:gap-12">
-            <div className="animate-rise mx-auto w-44 self-start sm:w-52 lg:mx-0 lg:w-full" {...sample.handlers}>
+          {/* A wide poster sits above the title; a tall one (and a note's cover) has its own column. */}
+          <div className={cn('mt-8 grid gap-8 lg:gap-12', poster?.wide ? 'lg:grid-cols-[minmax(0,1fr)_21rem]' : poster ? 'lg:grid-cols-[18rem_minmax(0,1fr)_21rem]' : 'lg:grid-cols-[15rem_minmax(0,1fr)_21rem]')}>
+            <div className={poster?.wide ? 'space-y-7' : 'contents'}>
+            <div className={cn('animate-rise self-start', poster?.wide ? 'w-full' : cn('mx-auto lg:mx-0 lg:w-full', poster ? 'w-64 sm:w-72' : 'w-44 sm:w-52'))} {...sample.handlers}>
               <SampleCover product={product} preview={sample} />
             </div>
 
@@ -141,6 +151,15 @@ function Detail({ product }) {
                   {product.summary}
                 </p>
               )}
+              {isBundle && items.length > 0 && (
+                <div className="animate-rise stagger mt-6 flex w-fit flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-ember-50 px-5 py-3 ring-1 ring-ember-500/30" style={{ '--d': '170ms' }}>
+                  <p className="flex items-baseline gap-2 text-ember-700">
+                    <span className="tabular font-display text-4xl font-semibold">{items.length}</span>
+                    <span className="font-semibold">{items.length === 1 ? 'chapter' : 'chapters'} included</span>
+                  </p>
+                  {bySubject.length > 1 && <p className="text-sm font-medium text-ink-700">{bySubject.map(([label, count]) => `${count} ${label}`).join(' · ')}</p>}
+                </div>
+              )}
               <dl className="animate-rise stagger mt-7 grid max-w-xl grid-cols-2 gap-x-8 gap-y-4 border-t border-line pt-6" style={{ '--d': '210ms' }}>
                 {facts.map(([label, value]) => (
                   <div key={label}>
@@ -149,6 +168,7 @@ function Detail({ product }) {
                   </div>
                 ))}
               </dl>
+            </div>
             </div>
 
             <aside aria-label="Purchase" className="animate-rise stagger lg:sticky lg:top-24 lg:self-start" style={{ '--d': '180ms' }}>
@@ -171,6 +191,7 @@ function Detail({ product }) {
                   </>
                 ) : (
                   <>
+                    {isBundle && <ChapterCount count={items.length} size="lg" className="mb-4" />}
                     <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-400">Price</p>
                     <PriceTag product={product} size="lg" className="mt-1" />
                     {product.savings && (
@@ -237,7 +258,7 @@ function Detail({ product }) {
           {isBundle && <BundleHighlights items={items} subject={product.subject} />}
 
           {isBundle && items.length > 0 && (
-            <Section eyebrow="In this bundle" title={`${pluralize(items.length, 'note')} you get`}>
+            <Section eyebrow="In this bundle" title={`${pluralize(items.length, 'chapter')} you get`}>
               <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((item) => (
                   <li key={item.id}>
@@ -352,7 +373,10 @@ function Detail({ product }) {
       {!owned && !free && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory-50/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
-            <PriceTag product={product} />
+            <div>
+              {isBundle && <ChapterCount count={items.length} className="mb-1" />}
+              <PriceTag product={product} />
+            </div>
             <div className="flex items-center gap-2">
               <AddToCartButton slug={product.slug} variant="soft" label="Add" />
               <Button variant="accent" icon={Lock} onClick={buy}>

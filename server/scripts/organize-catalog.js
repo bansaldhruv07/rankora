@@ -8,9 +8,8 @@
 //   1. Matches each note to a chapter by its title and sets `chapter` and `sortOrder` to the NCERT book order
 //      (Class 11 then Class 12, Physics, then Chemistry, then Mathematics).
 //   2. Every note is priced the same: ₹29 selling, ₹49 original. Chapters marked `hard` below also get difficulty "Hard".
-//   3. Creates or extends bundles from the notes that exist. Bundles with a fixed price (BUNDLES below) are set to it;
-//      the others are a fixed % below the sum of the notes' selling prices, and are only repriced when the price they
-//      have has become dearer than that (for example after notes get cheaper). Newly matching notes are added to existing bundles (and existing buyers get them).
+//   3. Creates or extends the four packs (BUNDLES below) from the notes that exist and sets their fixed prices.
+//      Newly published notes are added to them (and existing buyers get them).
 //   4. Sets up the coupons in COUPONS (WELCOME10 is applied automatically at checkout) and switches off RETIRED_COUPONS.
 //   5. Takes the old Premium subscription plans off sale (there is no subscription).
 import fs from 'node:fs'
@@ -117,53 +116,15 @@ const CHAPTERS = {
 const SUBJECT_BASE = { physics: 100, chemistry: 1000, mathematics: 2000 }
 const STEP = 10
 
-// `price` (rupees) are fixed offers: Complete Physics ₹349, Complete Chemistry ₹349, Complete Mathematics ₹249 and all
-// three subjects ₹999 (no welcome coupon on that one; only a teacher code discounts it). Note that ₹999 is MORE than the
-// three subject packs together (₹947). `pitch` packs also get the selling copy below, written from the notes they
-// actually contain, and are shown against what their notes cost at the original price (number of notes x NOTE_MRP).
-// Packs without a fixed price show the sum of their notes' selling prices as the struck-through price. Bundles without a fixed price are `discount` (a fraction) below the sum of their notes' selling prices,
-// always more than the cart's own volume discount (10 / 15 / 20 %) so a bundle is worth buying.
+// The only packs on sale. `price` is in rupees: Complete Physics ₹349, Complete Chemistry ₹349, Complete Mathematics
+// ₹249 and all three subjects ₹999 (no welcome coupon on that one; only a teacher code discounts it). Note that ₹999 is
+// MORE than the three subject packs together (₹947). The selling copy is written from the notes each pack actually
+// contains, and the price is shown against what those notes cost at the original price (number of notes x NOTE_MRP).
 const BUNDLES = [
-  { slug: 'physics-complete', subject: 'physics', classLevel: 'both', chapters: 'ALL', pitch: true, price: 349, sortOrder: 1,
-    title: 'Complete Physics: Class 11 and 12',
-    summary: 'Every Physics chapter in one pack, in book order. Revise the whole subject before JEE.' },
-  { slug: 'physics-toughest-chapters', subject: 'physics', classLevel: 'both', chapters: 'HARD', discount: 0.3, sortOrder: 2,
-    title: 'Toughest Physics Chapters Pack',
-    summary: 'The chapters students find hardest, together at a lower price.' },
-  { slug: 'physics-mechanics', subject: 'physics', classLevel: '11', discount: 0.3, sortOrder: 3,
-    chapters: ['Kinematics', 'Laws of Motion', 'Work, Energy and Power', 'Rotational Motion', 'Gravitation'],
-    title: 'Mechanics Pack',
-    summary: 'Kinematics to Gravitation: the core mechanics chapters in one pack.' },
-  { slug: 'physics-electricity-magnetism', subject: 'physics', classLevel: '12', discount: 0.3, sortOrder: 4,
-    chapters: ['Electrostatics', 'Electric Potential and Capacitance', 'Current Electricity', 'Magnetic Effects of Current', 'Electromagnetic Induction', 'Alternating Current'],
-    title: 'Electricity and Magnetism Pack',
-    summary: 'Electrostatics through Alternating Current, all in one pack.' },
-  { slug: 'physics-heat-matter-waves', subject: 'physics', classLevel: '11', discount: 0.3, sortOrder: 5,
-    chapters: ['Mechanical Properties of Solids', 'Mechanical Properties of Fluids', 'Thermodynamics', 'Kinetic Theory of Gases', 'Waves'],
-    title: 'Heat, Matter and Waves Pack',
-    summary: 'Properties of matter, thermodynamics, kinetic theory and waves together.' },
-  { slug: 'physics-optics-modern', subject: 'physics', classLevel: '12', discount: 0.3, sortOrder: 6,
-    chapters: ['Electromagnetic Waves', 'Ray Optics', 'Wave Optics', 'Dual Nature of Radiation and Matter', 'Atoms and Nuclei', 'Semiconductor Electronics'],
-    title: 'Optics and Modern Physics Pack',
-    summary: 'Optics and modern physics chapters in one pack.' },
-  { slug: 'chemistry-complete', subject: 'chemistry', classLevel: 'both', chapters: 'ALL', pitch: true, price: 349, sortOrder: 7,
-    title: 'Complete Chemistry: Class 11 and 12',
-    summary: 'Every Chemistry chapter in one pack, in book order. Revise the whole subject before JEE.' },
-  { slug: 'mathematics-complete', subject: 'mathematics', classLevel: 'both', chapters: 'ALL', pitch: true, price: 249, sortOrder: 8,
-    title: 'Complete Mathematics: Class 11 and 12',
-    summary: 'Every Mathematics chapter in one pack, in book order. Revise the whole subject before JEE.' },
-  { slug: 'chemistry-toughest-chapters', subject: 'chemistry', classLevel: 'both', chapters: 'HARD', discount: 0.3, sortOrder: 10,
-    title: 'Toughest Chemistry Chapters Pack',
-    summary: 'The chapters students find hardest, together at a lower price.' },
-  { slug: 'mathematics-toughest-chapters', subject: 'mathematics', classLevel: 'both', chapters: 'HARD', discount: 0.3, sortOrder: 11,
-    title: 'Toughest Mathematics Chapters Pack',
-    summary: 'The chapters students find hardest, together at a lower price.' },
-  { slug: 'jee-toughest-chapters', subject: 'mixed', classLevel: 'both', chapters: 'HARD_ALL', minSubjects: 2, discount: 0.3, sortOrder: 12,
-    title: 'Toughest JEE Chapters Pack',
-    summary: 'The hardest chapters from every subject, together at a lower price.' },
-  { slug: 'jee-complete-pcm', subject: 'mixed', classLevel: 'both', chapters: 'EVERYTHING', minSubjects: 3, pitch: true, price: 999, sortOrder: 9,
-    title: 'Complete JEE: Physics, Chemistry and Mathematics',
-    summary: 'Every chapter of all three subjects in one pack. The full syllabus, revised in time.' },
+  { slug: 'physics-complete', subject: 'physics', classLevel: 'both', price: 349, sortOrder: 1, title: 'Complete Physics: Class 11 and 12' },
+  { slug: 'chemistry-complete', subject: 'chemistry', classLevel: 'both', price: 349, sortOrder: 7, title: 'Complete Chemistry: Class 11 and 12' },
+  { slug: 'mathematics-complete', subject: 'mathematics', classLevel: 'both', price: 249, sortOrder: 8, title: 'Complete Mathematics: Class 11 and 12' },
+  { slug: 'jee-complete-pcm', subject: 'mixed', classLevel: 'both', minSubjects: 3, price: 999, sortOrder: 9, title: 'Complete JEE: Physics, Chemistry and Mathematics' },
 ]
 
 // Real discounts only: no end date is invented. Add validUntil in the admin if you want one.
@@ -209,7 +170,6 @@ function pitchFor(spec, picked) {
 
 const norm = (title) => String(title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const rupees = (paise) => `₹${paise / 100}`
-const endIn9 = (value) => Math.max(9, Math.round(value / 10) * 10 - 1)
 
 function matchChapter(subject, title) {
   const list = CHAPTERS[subject]
@@ -289,12 +249,7 @@ console.log('\nBUNDLES')
 const primaries = plan.filter((p) => p.primary && p.note.status === 'published')
 const priceOf = (p) => p.set.pricePaise ?? p.note.pricePaise
 for (const spec of BUNDLES) {
-  let picked
-  if (Array.isArray(spec.chapters)) picked = primaries.filter((p) => p.note.subject === spec.subject && spec.chapters.includes(p.hit.name))
-  else if (spec.chapters === 'HARD') picked = primaries.filter((p) => p.note.subject === spec.subject && p.hit.hard)
-  else if (spec.chapters === 'ALL') picked = primaries.filter((p) => p.note.subject === spec.subject)
-  else if (spec.chapters === 'HARD_ALL') picked = primaries.filter((p) => p.hit.hard)
-  else picked = primaries
+  const picked = primaries.filter((p) => spec.subject === 'mixed' || p.note.subject === spec.subject)
   picked.sort((a, b) => a.set.sortOrder - b.set.sortOrder)
 
   const subjects = new Set(picked.map((p) => p.note.subject))
@@ -303,73 +258,66 @@ for (const spec of BUNDLES) {
     continue
   }
   const sum = picked.reduce((total, p) => total + priceOf(p), 0)
-  // `sum` is in paise; the price is rounded to a rupee amount ending in 9.
-  const price = spec.price != null ? spec.price * 100 : endIn9((sum * (1 - spec.discount)) / 100) * 100
+  const price = spec.price * 100
   const ids = picked.map((p) => p.note._id)
   const existing = await Product.findOne({ slug: spec.slug })
-  // A complete pack is shown against what its notes cost at the original price, counting every note it will hold.
+  // A pack is shown against what its notes cost at the original price, counting every note it will hold.
   const held_ids = new Set([...(existing?.bundleItems ?? []).map(String), ...ids.map(String)])
-  const mrp = spec.pitch ? held_ids.size * NOTE_MRP * 100 : undefined
+  const mrp = held_ids.size * NOTE_MRP * 100
 
   if (existing) {
     const have = new Set(existing.bundleItems.map(String))
     const added = ids.filter((id) => !have.has(String(id)))
-    // Fixed offers are always set; the others only when they have become dearer than the discount rule gives.
-    const repriced = spec.price != null ? existing.pricePaise !== price || (existing.mrpPaise ?? null) !== (mrp ?? null) : existing.pricePaise > price
-    const copy = spec.pitch ? pitchFor(spec, picked) : null
+    const repriced = existing.pricePaise !== price || (existing.mrpPaise ?? null) !== mrp
+    const copy = pitchFor(spec, picked)
     const contents = picked.map((p) => p.hit.name).slice(0, 60)
     const sameList = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
-    // A complete pack that was held back as a draft goes on sale once its notes are worth more than its price.
-    const publish = Boolean(spec.pitch) && existing.status === 'draft' && picked.length >= 2 && price <= sum
-    const copyChanged = Boolean(copy) && !(existing.summary === copy.summary && existing.description === copy.description && sameList(existing.includes, copy.includes) && sameList(existing.audience, copy.audience) && sameList(existing.contents, contents))
+    // A pack that was held back as a draft goes on sale once its notes are worth more than its price.
+    const publish = existing.status === 'draft' && picked.length >= 2 && price <= sum
+    const copyChanged = !(existing.summary === copy.summary && existing.description === copy.description && sameList(existing.includes, copy.includes) && sameList(existing.audience, copy.audience) && sameList(existing.contents, contents))
     console.log(
       `  = ${spec.slug.padEnd(32)} exists (${existing.bundleItems.length} notes, ${rupees(existing.pricePaise)})` +
-        `${repriced ? `, price -> ${rupees(price)}${mrp != null ? ` (worth ${rupees(mrp)})` : ''}` : ''}` +
+        `${repriced ? `, price -> ${rupees(price)} (worth ${rupees(mrp)})` : ''}` +
         `${added.length ? `, would add ${added.length} new ${added.length === 1 ? 'note' : 'notes'}` : ''}${copyChanged ? ', selling copy refreshed' : ''}${publish ? ', PUBLISHED (its notes are now worth more than its price)' : ''}${!repriced && !added.length && !copyChanged && !publish ? ', up to date' : ''}`,
     )
     if (APPLY && (added.length || repriced || copyChanged || publish)) {
       const $set = {}
-      const $unset = {}
       if (publish) Object.assign($set, { status: 'published', publishedAt: new Date() })
       if (copyChanged) Object.assign($set, { summary: copy.summary, description: copy.description, includes: copy.includes, audience: copy.audience, contents })
       if (added.length) $set.bundleItems = [...existing.bundleItems, ...added]
-      if (repriced) {
-        $set.pricePaise = price
-        if (mrp != null) $set.mrpPaise = mrp
-        else if (existing.mrpPaise != null) $unset.mrpPaise = ''
-      }
-      await Product.updateOne({ _id: existing._id }, { $set, ...(Object.keys($unset).length ? { $unset } : {}) })
+      if (repriced) Object.assign($set, { pricePaise: price, mrpPaise: mrp })
+      await Product.updateOne({ _id: existing._id }, { $set })
       if (added.length) await extendBundleBuyers(existing._id, added)
       backup.bundlesExtended.push({ slug: spec.slug, published: publish || undefined, added: added.map(String), before: repriced ? { pricePaise: existing.pricePaise, mrpPaise: existing.mrpPaise ?? null } : undefined })
     }
     continue
   }
-  const copy = spec.pitch ? pitchFor(spec, picked) : null
+  const copy = pitchFor(spec, picked)
   const save = Math.round((1 - price / sum) * 100)
   // Never sell a pack for more than its notes cost separately: hold it as a draft until more notes are published.
-  const held = spec.price != null && price > sum
+  const held = price > sum
   if (held) console.log(`  ! ${spec.slug.padEnd(32)} HELD AS DRAFT: ${rupees(price)} is above the ${rupees(sum)} its ${picked.length} notes cost separately. Publish more notes, re-run, then publish the pack.`)
   console.log(`  + ${spec.slug.padEnd(32)} ${String(picked.length).padStart(2)} notes  ${rupees(sum)} separately -> ${rupees(price)}  (save ${save}%)  "${spec.title}"`)
   if (APPLY) {
     await Product.create({
       slug: spec.slug,
       title: spec.title,
-      summary: copy?.summary ?? spec.summary,
-      description: copy?.description ?? `${spec.summary}\n\nOne payment, and every note in the pack is yours to read in the JEEdge reader.`,
+      summary: copy.summary,
+      description: copy.description,
       kind: 'bundle',
       type: 'bundle',
       subject: spec.subject,
       classLevel: spec.classLevel,
       pricePaise: price,
-      ...(mrp != null ? { mrpPaise: mrp } : {}),
+      mrpPaise: mrp,
       premiumEligible: false,
       status: held ? 'draft' : 'published',
       ...(held ? {} : { publishedAt: new Date() }),
       sortOrder: spec.sortOrder,
       bundleItems: ids,
       contents: picked.map((p) => p.hit.name).slice(0, 60),
-      includes: copy?.includes ?? ['Read online in the JEEdge reader, on phone or laptop', 'Chapters added to this pack later unlock automatically'],
-      ...(copy ? { audience: copy.audience } : {}),
+      includes: copy.includes,
+      audience: copy.audience,
     })
     backup.bundlesCreated.push(spec.slug)
   }

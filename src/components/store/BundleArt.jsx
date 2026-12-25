@@ -1,4 +1,4 @@
-import { AtomArt, FlaskArt, PeakArt, PiArt, SparkleArt } from '../common/Clipart'
+import { AtomArt, FlaskArt, PiArt, SparkleArt } from '../common/Clipart'
 import { bundleKind } from './bundleKind'
 import { coverTheme } from './coverTheme'
 import { cn } from '../../utils/cn'
@@ -11,7 +11,7 @@ const GRADIENT = (a, b) => `linear-gradient(155deg, ${a}, ${b})`
 export default function BundleArt({ bundle, className }) {
   const kind = bundleKind(bundle)
   const theme = coverTheme(bundle.subject)
-  const background = kind === 'hard' ? GRADIENT('#a54615', '#3b1a0a') : kind === 'all' ? GRADIENT('#2f4064', '#0b1424') : GRADIENT(theme.bg, theme.spine)
+  const background = kind === 'all' ? GRADIENT('#2f4064', '#0b1424') : GRADIENT(theme.bg, theme.spine)
   const Art = SUBJECT_ART[kind]
 
   return (
@@ -26,7 +26,6 @@ export default function BundleArt({ bundle, className }) {
           <PiArt className="size-12 rotate-6" />
         </span>
       )}
-      {kind === 'hard' && <PeakArt className="w-[4.75rem] transition duration-500 group-hover:-translate-y-1 group-hover:scale-105" />}
       {Art && <Art className="size-[4.5rem] transition duration-500 group-hover:rotate-6 group-hover:scale-110" />}
     </div>
   )
