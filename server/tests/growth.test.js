@@ -1235,3 +1235,47 @@ describe('growth: partner codes', () => {
     assert.deepEqual(rows.map((r) => [r.code, r.owner, r.orders, r.revenuePaise]), [['CREATOR15', 'Campus Creator (partner)', 1, 8500]])
   })
 })
+
+describe('growth: totals for the all-three pack at Rs 799', () => {
+  before(startDb)
+  after(stopDb)
+  beforeEach(async () => {
+    Object.assign(growth, DEFAULTS)
+    await resetDb()
+  })
+
+  const pack = async () => {
+    const a = await note('phy', 2900)
+    const b = await note('chem', 2900)
+    await makeProduct({ slug: 'jee-complete-pcm', price: 799, kind: 'bundle', bundleItems: [a._id, b._id] })
+    await Coupon.create({ code: 'WELCOME10', type: 'percent', value: 10, active: true })
+    growth.WELCOME_COUPON = 'WELCOME10'
+    growth.FRIEND_DISCOUNT = 5000
+  }
+  const order = (agent, extra = {}) => place(agent, { product: 'jee-complete-pcm', ...extra })
+
+  it('charges 799 with no discount, and WELCOME10 does not apply to it', async () => {
+    await pack()
+    const buyer = await registerUser()
+    assert.equal((await order(buyer.agent)).amount, 79900)
+    const typed = await order(buyer.agent, { coupon: 'WELCOME10' })
+    assert.equal(typed.res.status, 400)
+  })
+
+  it('charges 749 with a referral', async () => {
+    await pack()
+    const { friend } = await referrerAndFriend()
+    assert.equal((await order(friend.agent)).amount, 74900)
+  })
+
+  it('charges 639.20 with a 20% teacher code, and only that one when a referral or WELCOME10 is also in play', async () => {
+    await pack()
+    const teacher = await teacherByAdmin(await adminAgent(), { discountPercent: 20 })
+    const plain = await registerUser()
+    assert.equal((await order(plain.agent, { coupon: teacher.code })).amount, 63920)
+    const { friend } = await referrerAndFriend()
+    const both = await order(friend.agent, { coupon: teacher.code })
+    assert.equal(both.amount, 63920)
+    assert.equal((await Order.findById(both.id)).discountCode, teacher.code)
+  })
+})
