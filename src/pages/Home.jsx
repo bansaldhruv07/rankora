@@ -1,5 +1,4 @@
 import Hero from "../components/home/Hero";
-import ExamOffer from "../components/home/ExamOffer";
 // import ReviewsWall from "../components/home/ReviewsWall"; // re-enable with the <ReviewsWall /> line below once real reviews are in
 import Benefits from "../components/home/Benefits";
 import Offers from "../components/home/Offers";
@@ -13,7 +12,6 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <ExamOffer />
       <Benefits />
       <FeaturedNotes />
       <Offers />
