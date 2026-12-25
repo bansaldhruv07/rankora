@@ -25,6 +25,13 @@ export const FAQ = [
     answer: 'Buy a single note for one weak chapter. Take a complete subject pack to revise everything in it at a much lower price, or all three subjects for the best price.',
   },
   {
+    id: 'refunds',
+    question: 'Can I get a refund?',
+    // FaqSection puts the no-refund line, with its link, in front of this.
+    noRefundLine: true,
+    answer: 'If you were charged but did not get access, or were charged twice for the same order, write to us from Account, then Support, and we will put it right.',
+  },
+  {
     id: 'download',
     question: 'Why can I not download the PDF?',
     answer: 'It protects the authors’ work. Every page carries your name, which discourages sharing. You can read from any device once you sign in.',

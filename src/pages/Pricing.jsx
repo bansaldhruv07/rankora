@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Check, Crown, Layers } from 'lucide-react'
 import PageHeader from '../components/common/PageHeader'
 import FaqSection from '../components/home/FaqSection'
 import ThreePackSaving from '../components/store/ThreePackSaving'
+import NoRefundLine from '../components/store/NoRefundLine'
 import Button from '../components/ui/Button'
 import Reveal from '../components/ui/Reveal'
 import { useApi } from '../hooks/useApi'
@@ -119,6 +120,7 @@ export default function Pricing() {
         <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed text-ink-500">
           You need an account to purchase. Payments are processed by Razorpay (UPI, cards and netbanking), and access starts as soon as the payment is verified.
         </p>
+        <NoRefundLine className="mt-3 text-center" />
       </section>
 
       <FaqSection />

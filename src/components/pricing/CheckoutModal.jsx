@@ -3,6 +3,7 @@ import { BookOpen, Check, Info, ShieldCheck, Smartphone } from 'lucide-react'
 import Button from '../ui/Button'
 import Modal from '../ui/Modal'
 import OfferBox from './OfferBox'
+import NoRefundLine from '../store/NoRefundLine'
 import { useAuth } from '../../hooks/useAuth'
 import { useLiveQuote } from '../../hooks/useLiveQuote'
 import { payOrder } from '../../lib/checkout'
@@ -12,7 +13,7 @@ import { ROUTES, readPath } from '../../utils/routes'
 // Buys one product (a note, a bundle or a Premium plan) by slug. The price shown comes from the
 // server (including any coupon), and the server prices the order again, so nothing here can change
 // what is charged.
-export default function CheckoutModal({ open, onClose, slug, title, fallbackAmount, details = [], kind = 'note', itemCount, onPurchased }) {
+export default function CheckoutModal({ open, onClose, slug, title, fallbackAmount, details = [], kind = 'note', itemCount, onPurchased, hasSample = true }) {
   const { user, loading, openAuth, refresh } = useAuth()
   const [phase, setPhase] = useState('idle') // idle | working | done
   const [error, setError] = useState('')
@@ -147,6 +148,7 @@ export default function CheckoutModal({ open, onClose, slug, title, fallbackAmou
           ? 'Sandbox mode: this server has no payment gateway configured, so the payment is simulated.'
           : 'Payments are handled by Razorpay. JEEdge never sees your card or UPI details.'}
       </p>
+      <NoRefundLine sample={hasSample} className="mt-4 sm:text-right" />
     </Modal>
   )
 }

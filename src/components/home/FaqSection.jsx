@@ -1,7 +1,22 @@
 import Accordion from '../ui/Accordion'
 import Reveal from '../ui/Reveal'
 import SectionHeading from '../ui/SectionHeading'
+import NoRefundLine from '../store/NoRefundLine'
 import { FAQ } from '../../data/faq'
+
+const ITEMS = FAQ.map((item) =>
+  item.noRefundLine
+    ? {
+        ...item,
+        answer: (
+          <>
+            <NoRefundLine className="mb-2 text-[0.95rem]" />
+            {item.answer}
+          </>
+        ),
+      }
+    : item,
+)
 
 export default function FaqSection() {
   return (
@@ -11,7 +26,7 @@ export default function FaqSection() {
           <SectionHeading eyebrow="FAQ" title="Quick answers" />
         </Reveal>
         <Reveal delay={100}>
-          <Accordion items={FAQ} />
+          <Accordion items={ITEMS} />
         </Reveal>
       </div>
     </section>

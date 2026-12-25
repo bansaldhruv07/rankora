@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Check, Info, ShoppingBag, Trash2 } from 'lucide-react'
 import OfferBox from '../components/pricing/OfferBox'
+import NoRefundLine from '../components/store/NoRefundLine'
 import ProductCover from '../components/store/ProductCover'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -190,7 +191,8 @@ export default function Cart() {
               </p>
             )}
 
-            <Button variant="accent" size="lg" className="mt-5 w-full" onClick={pay} disabled={!quote || quote.count === 0 || phase === 'working' || authLoading || live.status === 'checking'}>
+            <NoRefundLine className="mt-5 text-center" />
+            <Button variant="accent" size="lg" className="mt-2 w-full" onClick={pay} disabled={!quote || quote.count === 0 || phase === 'working' || authLoading || live.status === 'checking'}>
               {phase === 'working' ? 'Processing…' : !user ? 'Sign in to check out' : quote ? `Pay ${formatPrice(quote.total)}` : 'Pay'}
             </Button>
 

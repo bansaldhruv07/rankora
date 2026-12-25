@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BookOpen, Check, ChevronRight, Eye, FileText, Lock, ShieldCheck, Smartphone } from 'lucide-react'
 import BundleCard from '../components/store/BundleCard'
+import NoRefundLine from '../components/store/NoRefundLine'
 import PriceTag from '../components/store/PriceTag'
 import ProductCard from '../components/store/ProductCard'
 import SampleCover from '../components/store/SampleCover'
@@ -73,6 +74,7 @@ function Detail({ product }) {
   const theme = getSubjectTheme(product.subject)
   const owned = access.productSlugs.includes(product.slug) || (access.premium && product.premiumIncluded)
   const free = product.price === 0 || product.freeChapter
+  const hasSample = product.kind !== 'note' || product.previewPageCount > 0
   const sample = useSamplePreview(product, owned)
   const { data: library } = useApi(owned && user ? '/library' : null)
   const progress = library?.items.find((item) => item.product.slug === product.slug)?.progress
@@ -201,6 +203,7 @@ function Detail({ product }) {
                           <Button variant="accent" size="lg" icon={Lock} onClick={buy}>
                             Buy now · {formatPrice(product.price)}
                           </Button>
+                          <NoRefundLine sample={hasSample} className="-mt-1 text-center" />
                           <AddToCartButton slug={product.slug} size="lg" />
                         </>
                       )}
@@ -247,7 +250,7 @@ function Detail({ product }) {
         </div>
       </div>
 
-      <div className="page-container pb-28 pt-12 lg:pb-16">
+      <div className="page-container pb-40 pt-12 lg:pb-16">
         <div className="max-w-3xl divide-y divide-line-soft">
           {isBundle && <BundleHighlights items={items} subject={product.subject} />}
 
@@ -366,6 +369,7 @@ function Detail({ product }) {
 
       {!owned && !free && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory-50/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+          <NoRefundLine sample={hasSample} className="mx-auto mb-2 max-w-xl" />
           <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
             <PriceTag product={product} />
             <div className="flex items-center gap-2">
@@ -387,6 +391,7 @@ function Detail({ product }) {
         kind={product.kind}
         itemCount={isBundle ? items.length : undefined}
         fallbackAmount={product.price}
+        hasSample={hasSample}
       />
     </>
   )

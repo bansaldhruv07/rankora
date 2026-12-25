@@ -20,17 +20,6 @@ export const HOW_IT_WORKS = [
 ]
 
 // REAL student reviews only, with their permission. Each: { id, name, detail, rating (4 or 5), quote }.
-// As soon as this list has one entry, the home page shows only these (and drops the sample cards below).
+// The reviews section stays hidden until this list has at least one entry.
 // Never paste invented reviews or ratings here: shown to buyers as real, they are misleading and can break consumer law.
 export const REVIEWS = []
-
-// Sample cards shown (with a "sample reviews" line under the heading) only while REVIEWS above is empty.
-// They disappear automatically as soon as you add one real review. Delete this list when you have enough.
-export const DEMO_REVIEWS = [
-  { id: 'd1', name: 'Aarav S.', detail: 'Class 12', rating: 5, quote: 'I finished a whole chapter the night before a test instead of rereading my own messy notes.' },
-  { id: 'd2', name: 'Meera K.', detail: 'Class 11', rating: 5, quote: 'Short and to the point. I stopped skipping revision because it no longer felt like a mountain.' },
-  { id: 'd3', name: 'Rohan P.', detail: 'Dropper', rating: 4, quote: 'Opening it on my phone and landing on the page I left is why I actually revise on the bus now.' },
-  { id: 'd4', name: 'Ananya T.', detail: 'Class 12', rating: 5, quote: 'The free sample sold me. I could see the depth before paying anything.' },
-  { id: 'd5', name: 'Kabir M.', detail: 'Dropper', rating: 5, quote: 'I bought only the two chapters I was weak in. Cheaper than a full course and I used every page.' },
-  { id: 'd6', name: 'Ishita R.', detail: 'Class 11', rating: 4, quote: 'Clean pages, no clutter. Easy to go through before a chapter test.' },
-]
