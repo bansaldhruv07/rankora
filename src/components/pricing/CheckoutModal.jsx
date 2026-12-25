@@ -3,7 +3,6 @@ import { BookOpen, Check, Info, ShieldCheck, Smartphone } from 'lucide-react'
 import Button from '../ui/Button'
 import Modal from '../ui/Modal'
 import OfferBox from './OfferBox'
-import ChapterCount from '../store/ChapterCount'
 import { useAuth } from '../../hooks/useAuth'
 import { useLiveQuote } from '../../hooks/useLiveQuote'
 import { payOrder } from '../../lib/checkout'
@@ -49,7 +48,7 @@ export default function CheckoutModal({ open, onClose, slug, title, fallbackAmou
         open={open}
         onClose={onClose}
         title="You're all set"
-        description={isNote ? `${title} is now in your library.` : kind === 'bundle' ? `All ${itemCount ? `${itemCount} ` : ''}chapters in ${title} are now in your library.` : `${title} is now active on your account.`}
+        description={isNote ? `${title} is now in your library.` : kind === 'bundle' ? `All ${itemCount ? `${itemCount} ` : ''}notes in ${title} are now in your library.` : `${title} is now active on your account.`}
         footer={
           <>
             <Button to={ROUTES.library} variant="outline" onClick={onClose}>
@@ -101,7 +100,7 @@ export default function CheckoutModal({ open, onClose, slug, title, fallbackAmou
     )
   }
 
-  const rows = [['Item', title], ...(itemCount ? [['Includes', <ChapterCount key="count" count={itemCount} />]] : []), ...details, ['Price', formatPrice(quote.list)]]
+  const rows = [['Item', title], ...(itemCount ? [['Includes', `${itemCount} notes`]] : []), ...details, ['Price', formatPrice(quote.list)]]
   if (quote.discount > 0) rows.push([quote.discountLabel ?? 'Discount', `− ${formatPrice(quote.discount)}`])
   if (quote.credit > 0) rows.push(['Store credit', `− ${formatPrice(quote.credit)}`])
 

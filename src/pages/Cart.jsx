@@ -2,12 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Check, Info, ShoppingBag, Trash2 } from 'lucide-react'
 import OfferBox from '../components/pricing/OfferBox'
-import ChapterCount from '../components/store/ChapterCount'
 import ProductCover from '../components/store/ProductCover'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import EmptyState from '../components/ui/EmptyState'
-import { useApi } from '../hooks/useApi'
 import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
 import { useLiveQuote } from '../hooks/useLiveQuote'
@@ -29,9 +27,6 @@ export default function Cart() {
   // its answer, and a typed code is checked as the student types.
   const live = useLiveQuote({ path: '/cart/quote', base: { items: slugs }, enabled: slugs.length > 0, refreshKey: user?.id })
   const quote = live.quote
-  // Cart lines do not list a pack's chapters, so the counts come from the catalogue.
-  const { data: packs } = useApi(quote?.lines.some((line) => line.kind === 'bundle') ? '/products?kind=bundle&limit=20' : null)
-  const chapterCounts = new Map((packs ?? []).map((pack) => [pack.slug, pack.items?.length]))
   const loadError = !quote && live.failure ? live.failure.message : ''
 
   // Notes the student already owns, or that went off sale, are taken out of the cart once the server says so.
@@ -137,7 +132,6 @@ export default function Cart() {
                       {line.title}
                     </Link>
                     <p className="mt-0.5 text-sm text-ink-600">{[line.classLevel && CLASS_LABELS[line.classLevel], line.pages > 0 && pluralize(line.pages, 'page')].filter(Boolean).join(' · ')}</p>
-                    <ChapterCount count={chapterCounts.get(line.slug)} className="mt-1.5" />
                   </div>
                   <div className="text-right">
                     <p className="tabular font-display text-lg font-semibold text-ink-900">{formatPrice(line.price)}</p>

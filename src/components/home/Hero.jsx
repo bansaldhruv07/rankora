@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BookOpen, Check, Timer } from 'lucide-react'
 import AddToCartButton from '../cart/AddToCartButton'
 import Button from '../ui/Button'
-import ChapterCount from '../store/ChapterCount'
 import { BUNDLE_POSTERS } from '../../data/bundlePosters'
 import { useAuth } from '../../hooks/useAuth'
 import { useApi } from '../../hooks/useApi'
@@ -85,7 +84,7 @@ function FounderPill() {
   )
 }
 
-// Always shown over the bottom of a poster: the chapter count, the price and Add to cart. `clear` keeps the text out from
+// Always shown over the bottom of a poster: the price and Add to cart. `clear` keeps the text out from
 // under the middle poster.
 function PosterBuy({ bundle, clear }) {
   const { access } = useAuth()
@@ -93,7 +92,6 @@ function PosterBuy({ bundle, clear }) {
   return (
     <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-1.5 pt-8 sm:gap-1.5 sm:p-2.5 sm:pt-10">
       <div className={cn('flex flex-col gap-1 sm:gap-1.5', clear)}>
-        <ChapterCount count={bundle.items?.length} solid className="gap-1 whitespace-nowrap px-1.5 py-0.5 text-[0.62rem] sm:px-2 sm:text-xs [&>svg]:hidden sm:[&>svg]:block" />
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-white">
           <span className="tabular font-display text-sm font-semibold leading-none sm:text-lg">{formatPrice(bundle.price)}</span>
           {bundle.savings && (

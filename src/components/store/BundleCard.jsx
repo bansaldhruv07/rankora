@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Layers } from 'lucide-react'
 import { posterFor } from '../../data/bundlePosters'
+import { pluralize } from '../../utils/format'
 import { notePath } from '../../utils/routes'
 import { cn } from '../../utils/cn'
 import BundleArt from './BundleArt'
-import ChapterCount from './ChapterCount'
 import { BUNDLE_LABEL, bundleKind } from './bundleKind'
 import PriceTag from './PriceTag'
 
-// A bundle: its poster beside the chapter count, the real price and the saving.
+// A bundle: its poster beside the real price and saving.
 export default function BundleCard({ bundle, owned = false, className }) {
+  const count = bundle.items?.length ?? 0
   const poster = posterFor(bundle)
   const label = BUNDLE_LABEL[bundleKind(bundle)]
 
@@ -32,7 +33,6 @@ export default function BundleCard({ bundle, owned = false, className }) {
             {bundle.title}
           </Link>
         </h3>
-        <ChapterCount count={bundle.items?.length} className="mt-2" />
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3">
           {owned ? (
             <p className="text-sm font-semibold text-sage-700">In your library</p>
@@ -41,7 +41,10 @@ export default function BundleCard({ bundle, owned = false, className }) {
               <PriceTag product={bundle} />
             </>
           )}
-          <ArrowRight size={15} aria-hidden="true" className="ml-auto text-ink-400 transition duration-300 group-hover:translate-x-1 group-hover:text-ember-600" />
+          <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-500">
+            {pluralize(count, 'note')}
+            <ArrowRight size={15} aria-hidden="true" className="text-ink-400 transition duration-300 group-hover:translate-x-1 group-hover:text-ember-600" />
+          </span>
         </div>
       </div>
     </article>

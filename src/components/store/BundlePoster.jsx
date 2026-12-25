@@ -3,7 +3,6 @@ import { Lock, ShoppingBag } from 'lucide-react'
 import Button from '../ui/Button'
 import { notePath } from '../../utils/routes'
 import { cn } from '../../utils/cn'
-import ChapterCount from './ChapterCount'
 import PriceTag from './PriceTag'
 
 // A bundle shown as its poster image with the real price and a Buy now button. `bundle` is the live product from the
@@ -54,13 +53,9 @@ export default function BundlePoster({ bundle, image, alt, wide = false, owned =
             </Button>
           </>
         ) : owned ? (
-          <>
-            <ChapterCount count={bundle.items?.length} />
-            <p className="text-sm font-semibold text-sage-700">In your library</p>
-          </>
+          <p className="text-sm font-semibold text-sage-700">In your library</p>
         ) : (
           <>
-            <ChapterCount count={bundle.items?.length} size="lg" />
             <PriceTag product={bundle} />
             <Button variant="accent" size="sm" icon={ShoppingBag} onClick={onBuy} className={wide ? '' : 'w-full'}>
               Buy now
