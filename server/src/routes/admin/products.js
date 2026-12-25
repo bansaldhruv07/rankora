@@ -189,8 +189,8 @@ const uploadQuery = z.object({
 })
 
 // Standard price of an uploaded note (rupees): the selling price and the original price it is shown against.
-const DEFAULT_PRICE = 99
-const DEFAULT_MRP = 199
+const DEFAULT_PRICE = 29
+const DEFAULT_MRP = 49
 
 // Creates a draft note straight from a PDF (bulk upload sends these one after another).
 router.post(
@@ -214,7 +214,7 @@ router.post(
         classLevel: defaults.classLevel,
         pages: info.pages,
         length: `${info.pages} pages`,
-        // Uploaded notes start at the standard price: sold at ₹99 against an original ₹199, and included in Premium.
+        // Uploaded notes start at the standard price: sold at ₹29 against an original ₹49, and included in Premium.
         pricePaise: Math.round(price * 100),
         mrpPaise: Math.round(Math.max(DEFAULT_MRP, price) * 100),
         premiumEligible: true,

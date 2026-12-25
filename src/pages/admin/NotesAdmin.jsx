@@ -12,8 +12,8 @@ import { useToast } from '../../hooks/useToast'
 import { api } from '../../lib/api'
 import { CLASS_LABELS, formatPrice } from '../../utils/format'
 
-// The standard terms for a note: sold at ₹99 against an original ₹199, and included in the Premium plan.
-const STANDARD = { price: 99, mrp: 199, premiumEligible: true }
+// The standard terms for a note: sold at ₹29 against an original ₹49, and included in the Premium plan.
+const STANDARD = { price: 29, mrp: 49, premiumEligible: true }
 
 const selectClass =`${INPUT} sm:w-auto`
 
@@ -225,7 +225,7 @@ export default function NotesAdmin() {
           </Button>
           {kind === 'note' && (
             <Button size="sm" variant="soft" onClick={() => setConfirm({ action: 'standard', label: 'Apply' })}>
-              Set ₹99 · Premium
+              Set ₹29 · Premium
             </Button>
           )}
           <Button size="sm" variant="soft" icon={Trash2} onClick={() => setConfirm({ action: 'delete', label: 'Delete', danger: true })}>
@@ -280,7 +280,7 @@ export default function NotesAdmin() {
         {confirm?.action === 'publish' && 'Published items become visible and purchasable straight away.'}
         {confirm?.action === 'unpublish' && 'They disappear from the store. People who already bought them keep their access.'}
         {confirm?.action === 'archive' && 'They are taken off sale. People who already bought them keep their access.'}
-        {confirm?.action === 'standard' && 'Sets the selling price to ₹99, the original price to ₹199, and includes them in the Premium plan. Notes already sold keep what buyers paid.'}
+        {confirm?.action === 'standard' && 'Sets the selling price to ₹29, the original price to ₹49, and includes them in the Premium plan. Notes already sold keep what buyers paid.'}
         {confirm?.action === 'delete' && 'This permanently removes the item and its files. Anything that has been ordered cannot be deleted; archive it instead.'}
       </Confirm>
     </>

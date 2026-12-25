@@ -4,6 +4,7 @@ import { optionalAuth } from '../middleware/auth.js'
 import { Product } from '../models/Product.js'
 import { quote, quoteToPublic } from '../services/pricing.js'
 import { readAttribution } from '../services/growth/attribution.js'
+import { ensureSample, sampleKey } from '../services/documents.js'
 import { getObject } from '../services/storage.js'
 import { notFound } from '../utils/AppError.js'
 import { asyncHandler, escapeRegex, ok, pageMeta, pageParams, parse } from '../utils/http.js'
@@ -144,6 +145,27 @@ router.get(
       'Content-Security-Policy': "default-src 'none'",
     })
     res.send(await getObject(product.cover.key))
+  }),
+)
+
+// The free sample as a file, for the preview a note card shows on hover. It is the same extract the sample reader opens:
+// only the free pages are in it, and it needs no sign-in. Locked pages are never copied into it.
+router.get(
+  '/:slug/sample',
+  asyncHandler(async (req, res) => {
+    const slug = slugParam.safeParse(req.params.slug)
+    const product = slug.success ? await Product.findOne({ slug: slug.data, status: 'published', kind: 'note' }).select('+file') : null
+    if (!product?.file?.key || !product.previewPages?.length) throw notFound('There is no free sample for this note')
+    const key = sampleKey(product)
+    await ensureSample(key, product)
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'public, max-age=600',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    res.send(await getObject(key))
   }),
 )
 

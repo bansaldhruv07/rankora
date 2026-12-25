@@ -4,7 +4,8 @@ import { BookOpen, Check, ChevronRight, Eye, FileText, Lock, ShieldCheck, Smartp
 import BundleCard from '../components/store/BundleCard'
 import PriceTag from '../components/store/PriceTag'
 import ProductCard from '../components/store/ProductCard'
-import ProductCover from '../components/store/ProductCover'
+import SampleCover from '../components/store/SampleCover'
+import { useSamplePreview } from '../components/store/useSamplePreview'
 import AddToCartButton from '../components/cart/AddToCartButton'
 import CheckoutModal from '../components/pricing/CheckoutModal'
 import { DifficultyBadge, SubjectBadge } from '../components/ui/Badge'
@@ -68,6 +69,7 @@ function Detail({ product }) {
   const theme = getSubjectTheme(product.subject)
   const owned = access.productSlugs.includes(product.slug) || (access.premium && product.premiumIncluded)
   const free = product.price === 0
+  const sample = useSamplePreview(product, owned)
   const { data: library } = useApi(owned && user ? '/library' : null)
   const progress = library?.items.find((item) => item.product.slug === product.slug)?.progress
 
@@ -121,8 +123,8 @@ function Detail({ product }) {
           </nav>
 
           <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)_21rem] lg:gap-12">
-            <div className="animate-rise mx-auto w-44 sm:w-52 lg:mx-0 lg:w-full">
-              <ProductCover product={product} />
+            <div className="animate-rise mx-auto w-44 self-start sm:w-52 lg:mx-0 lg:w-full" {...sample.handlers}>
+              <SampleCover product={product} preview={sample} />
             </div>
 
             <div>

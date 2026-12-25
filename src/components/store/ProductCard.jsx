@@ -1,19 +1,19 @@
 import { Link } from 'react-router-dom'
-import { Eye, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { CLASS_LABELS, pluralize } from '../../utils/format'
 import { notePath } from '../../utils/routes'
 import AddToCartButton from '../cart/AddToCartButton'
 import { cn } from '../../utils/cn'
 import PriceTag from './PriceTag'
-import ProductCover from './ProductCover'
+import SampleCover, { SampleLink } from './SampleCover'
+import { useSamplePreview } from './useSamplePreview'
 
 // One note in the marketplace grid. The whole card is the link; the cover leads, details follow.
 export default function ProductCard({ product, owned = false, className }) {
+  const sample = useSamplePreview(product, owned)
   return (
-    <article className={cn('group relative flex h-full flex-col', className)}>
-      <div className="transition duration-300 group-hover:-translate-y-1.5">
-        <ProductCover product={product} compact />
-      </div>
+    <article className={cn('group relative flex h-full flex-col', className)} {...sample.handlers}>
+      <SampleCover product={product} preview={sample} compact className="transition duration-300 group-hover:-translate-y-1.5" />
 
       <div className="mt-4 flex flex-1 flex-col">
         <p className="flex flex-wrap items-center gap-x-2 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-ink-500">
@@ -47,12 +47,7 @@ export default function ProductCard({ product, owned = false, className }) {
               <AddToCartButton slug={product.slug} size="sm" variant="soft" />
             </div>
           )}
-          {product.previewPageCount > 0 && !owned && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500">
-              <Eye size={13} aria-hidden="true" />
-              Free sample · {pluralize(product.previewPageCount, 'page')}
-            </p>
-          )}
+          {sample.available && <SampleLink product={product} />}
         </div>
       </div>
     </article>

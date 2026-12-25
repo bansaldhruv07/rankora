@@ -4,14 +4,15 @@
 //   whatsappGroup  the invite link of your WhatsApp group, e.g. https://chat.whatsapp.com/XXXXXXXX
 //   telegram       e.g. https://t.me/yourchannel
 //   instagram      e.g. https://instagram.com/yourhandle
-//   exam           the next JEE date as YYYY-MM-DD. Once set, the home page shows a "days to go" counter.
-//                  Leave it empty until the official date is announced.
+//   exam           the next JEE date as YYYY-MM-DD. While it is in the future the home page shows a "days to go"
+//                  counter and the exam offer. Only use a date NTA has published.
+//                  2027: Session 1 is 20-24 and 28 January, Session 2 is 2-7 April (NTA calendar, revised Oct 2026).
 export const SITE = {
   whatsappChat: '918950751407',
   whatsappGroup: '',
   telegram: '',
   instagram: '',
-  exam: { name: 'JEE Main', date: '' },
+  exam: { name: 'JEE Main', date: '2027-01-20' },
   // photo: put the image in public/founders/ (square, at least 300x300). Until the file exists the card
   // shows the initials instead.
   founders: [

@@ -7,10 +7,10 @@
 // What it does
 //   1. Matches each note to a chapter by its title and sets `chapter` and `sortOrder` to the NCERT book order
 //      (Class 11 then Class 12, Physics, then Chemistry, then Mathematics).
-//   2. Every note is priced the same: ₹79 selling, ₹149 original. Chapters marked `hard` below also get difficulty "Hard".
+//   2. Every note is priced the same: ₹29 selling, ₹49 original. Chapters marked `hard` below also get difficulty "Hard".
 //   3. Creates or extends bundles from the notes that exist. Bundles with a fixed price (BUNDLES below) are set to it;
-//      the others are a fixed % below the sum of the notes' selling prices and keep whatever price they have once
-//      they exist. Newly matching notes are added to existing bundles (and existing buyers get them).
+//      the others are a fixed % below the sum of the notes' selling prices, and are only repriced when the price they
+//      have has become dearer than that (for example after notes get cheaper). Newly matching notes are added to existing bundles (and existing buyers get them).
 //   4. Sets up the coupons in COUPONS (WELCOME10 is applied automatically at checkout) and switches off RETIRED_COUPONS.
 //   5. Takes the old Premium subscription plans off sale (there is no subscription).
 import fs from 'node:fs'
@@ -28,8 +28,8 @@ const APPLY = process.argv.includes('--apply')
 // ---------------------------------------------------------------------------------------------
 // Settings you may want to change
 // ---------------------------------------------------------------------------------------------
-const NOTE_PRICE = 79 // selling price of every chapter (rupees)
-const NOTE_MRP = 149 // original price shown struck through
+const NOTE_PRICE = 29 // selling price of every chapter (rupees)
+const NOTE_MRP = 49 // original price shown struck through
 
 // `m` is matched against the note title (lower case, punctuation turned into spaces). `hard` marks the chapters
 // students find toughest. Order in each list = book order.
@@ -101,7 +101,8 @@ const CHAPTERS = {
     { name: 'Matrices and Determinants', m: /matrices|determinant/ },
     { name: 'Limits, Continuity and Differentiability', m: /limits?|continuity|differentiab/ },
     { name: 'Application of Derivatives', m: /application of derivatives|^derivatives/, hard: true },
-    { name: 'Integral Calculus', m: /integra/, hard: true },
+    { name: 'Integral Calculus', m: /^(indefinite )?integra|integral calculus/, hard: true },
+    { name: 'Definite Integrals', m: /^definite integra/, hard: true },
     { name: 'Area Under Curves', m: /area under|area between/ },
     { name: 'Differential Equations', m: /differential equations?/, hard: true },
     { name: 'Straight Lines', m: /straight lines?/ },
@@ -116,13 +117,14 @@ const CHAPTERS = {
 const SUBJECT_BASE = { physics: 100, chemistry: 1000, mathematics: 2000 }
 const STEP = 10
 
-// `price` / `mrp` (rupees) are fixed offers: Complete Physics ₹799, Complete Chemistry ₹999, Complete Mathematics ₹599
-// and all three subjects ₹2,499 (no welcome coupon on that one; only a teacher code discounts it). `pitch` packs also get
-// the selling copy below, written from the notes they actually contain. With no `mrp`, the site shows the sum of the notes' own prices as the
-// struck-through price, and only when that is higher. Bundles without a fixed price are `discount` (a fraction) below the sum of their notes' selling prices,
+// `price` (rupees) are fixed offers: Complete Physics ₹349, Complete Chemistry ₹349, Complete Mathematics ₹249 and all
+// three subjects ₹999 (no welcome coupon on that one; only a teacher code discounts it). Note that ₹999 is MORE than the
+// three subject packs together (₹947). `pitch` packs also get the selling copy below, written from the notes they
+// actually contain, and are shown against what their notes cost at the original price (number of notes x NOTE_MRP).
+// Packs without a fixed price show the sum of their notes' selling prices as the struck-through price. Bundles without a fixed price are `discount` (a fraction) below the sum of their notes' selling prices,
 // always more than the cart's own volume discount (10 / 15 / 20 %) so a bundle is worth buying.
 const BUNDLES = [
-  { slug: 'physics-complete', subject: 'physics', classLevel: 'both', chapters: 'ALL', pitch: true, price: 799, sortOrder: 1,
+  { slug: 'physics-complete', subject: 'physics', classLevel: 'both', chapters: 'ALL', pitch: true, price: 349, sortOrder: 1,
     title: 'Complete Physics: Class 11 and 12',
     summary: 'Every Physics chapter in one pack, in book order. Revise the whole subject before JEE.' },
   { slug: 'physics-toughest-chapters', subject: 'physics', classLevel: 'both', chapters: 'HARD', discount: 0.3, sortOrder: 2,
@@ -144,10 +146,10 @@ const BUNDLES = [
     chapters: ['Electromagnetic Waves', 'Ray Optics', 'Wave Optics', 'Dual Nature of Radiation and Matter', 'Atoms and Nuclei', 'Semiconductor Electronics'],
     title: 'Optics and Modern Physics Pack',
     summary: 'Optics and modern physics chapters in one pack.' },
-  { slug: 'chemistry-complete', subject: 'chemistry', classLevel: 'both', chapters: 'ALL', pitch: true, price: 999, sortOrder: 7,
+  { slug: 'chemistry-complete', subject: 'chemistry', classLevel: 'both', chapters: 'ALL', pitch: true, price: 349, sortOrder: 7,
     title: 'Complete Chemistry: Class 11 and 12',
     summary: 'Every Chemistry chapter in one pack, in book order. Revise the whole subject before JEE.' },
-  { slug: 'mathematics-complete', subject: 'mathematics', classLevel: 'both', chapters: 'ALL', pitch: true, price: 599, sortOrder: 8,
+  { slug: 'mathematics-complete', subject: 'mathematics', classLevel: 'both', chapters: 'ALL', pitch: true, price: 249, sortOrder: 8,
     title: 'Complete Mathematics: Class 11 and 12',
     summary: 'Every Mathematics chapter in one pack, in book order. Revise the whole subject before JEE.' },
   { slug: 'chemistry-toughest-chapters', subject: 'chemistry', classLevel: 'both', chapters: 'HARD', discount: 0.3, sortOrder: 10,
@@ -159,7 +161,7 @@ const BUNDLES = [
   { slug: 'jee-toughest-chapters', subject: 'mixed', classLevel: 'both', chapters: 'HARD_ALL', minSubjects: 2, discount: 0.3, sortOrder: 12,
     title: 'Toughest JEE Chapters Pack',
     summary: 'The hardest chapters from every subject, together at a lower price.' },
-  { slug: 'jee-complete-pcm', subject: 'mixed', classLevel: 'both', chapters: 'EVERYTHING', minSubjects: 3, pitch: true, price: 2499, sortOrder: 9,
+  { slug: 'jee-complete-pcm', subject: 'mixed', classLevel: 'both', chapters: 'EVERYTHING', minSubjects: 3, pitch: true, price: 999, sortOrder: 9,
     title: 'Complete JEE: Physics, Chemistry and Mathematics',
     summary: 'Every chapter of all three subjects in one pack. The full syllabus, revised in time.' },
 ]
@@ -242,7 +244,9 @@ for (const note of notes) {
   const first = seen.get(key)
   // If two notes cover the same chapter, the one with orders (else the older one) is the primary.
   let primary = !first
-  if (first && (orderCounts.get(String(note._id)) ?? 0) > (orderCounts.get(String(first.note._id)) ?? 0)) {
+  const live = note.status === 'published'
+  const firstLive = first?.note.status === 'published'
+  if (first && (live !== firstLive ? live : (orderCounts.get(String(note._id)) ?? 0) > (orderCounts.get(String(first.note._id)) ?? 0))) {
     first.primary = false
     primary = true
   }
@@ -301,15 +305,17 @@ for (const spec of BUNDLES) {
   const sum = picked.reduce((total, p) => total + priceOf(p), 0)
   // `sum` is in paise; the price is rounded to a rupee amount ending in 9.
   const price = spec.price != null ? spec.price * 100 : endIn9((sum * (1 - spec.discount)) / 100) * 100
-  const mrp = spec.mrp != null ? spec.mrp * 100 : undefined
   const ids = picked.map((p) => p.note._id)
   const existing = await Product.findOne({ slug: spec.slug })
+  // A complete pack is shown against what its notes cost at the original price, counting every note it will hold.
+  const held_ids = new Set([...(existing?.bundleItems ?? []).map(String), ...ids.map(String)])
+  const mrp = spec.pitch ? held_ids.size * NOTE_MRP * 100 : undefined
 
   if (existing) {
     const have = new Set(existing.bundleItems.map(String))
     const added = ids.filter((id) => !have.has(String(id)))
-    // Only bundles with a fixed offer are repriced; the rest keep whatever price they have.
-    const repriced = spec.price != null && (existing.pricePaise !== price || (existing.mrpPaise ?? null) !== (mrp ?? null))
+    // Fixed offers are always set; the others only when they have become dearer than the discount rule gives.
+    const repriced = spec.price != null ? existing.pricePaise !== price || (existing.mrpPaise ?? null) !== (mrp ?? null) : existing.pricePaise > price
     const copy = spec.pitch ? pitchFor(spec, picked) : null
     const contents = picked.map((p) => p.hit.name).slice(0, 60)
     const sameList = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])

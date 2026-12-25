@@ -51,7 +51,7 @@ describe('free hosting: files stored in MongoDB (GridFS)', () => {
     const up = await admin.post('/api/admin/products/upload').set('Content-Type', 'application/pdf').set('X-Filename', 'Optics.pdf').send(await samplePdf(4))
     assert.equal(up.status, 201)
     const { id, slug } = up.body.data
-    await admin.patch(`/api/admin/products/${id}`).send({ subject: 'physics', classLevel: '12', price: 50, previewPages: [1] })
+    await admin.patch(`/api/admin/products/${id}`).send({ subject: 'physics', classLevel: '12', price: 50, mrp: 90, previewPages: [1] })
     assert.equal((await admin.post(`/api/admin/products/${id}/publish`)).status, 200)
 
     const { Product } = await import('../src/models/Product.js')

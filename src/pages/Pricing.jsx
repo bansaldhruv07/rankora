@@ -35,6 +35,9 @@ export default function Pricing() {
   const subjectPacks = (bundles ?? []).filter((b) => SUBJECT_PACK.test(b.slug)).sort((a, b) => a.price - b.price)
   const allPack = (bundles ?? []).find((b) => b.slug === ALL_PACK)
   const fromPrice = cheapest?.[0]?.price
+  // "Best value" is only claimed while the all-subjects pack really costs less than the three subject packs together.
+  const apart = subjectPacks.reduce((sum, pack) => sum + pack.price, 0)
+  const bestValue = Boolean(allPack) && (subjectPacks.length < 3 || allPack.price < apart)
 
   return (
     <>
@@ -94,14 +97,14 @@ export default function Pricing() {
               <div className="flex h-full flex-col rounded-2xl border-2 border-ember-500 bg-surface p-7 shadow-lift sm:p-8">
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-ember-50 px-3 py-1 font-mono text-[0.7rem] font-bold uppercase tracking-wide text-ember-700">
                   <Crown size={13} aria-hidden="true" />
-                  Best value
+                  {bestValue ? 'Best value' : 'All three subjects'}
                 </span>
                 <p className="mt-5 flex items-baseline gap-3">
                   <span className="font-display text-5xl font-semibold">{formatPrice(allPack.price)}</span>
                   {allPack.savings && <s className="text-lg text-ink-400">{formatPrice(allPack.savings.referencePrice)}</s>}
                 </p>
                 <p className="mt-2 text-ink-600">Physics, Chemistry and Mathematics together.</p>
-                <Bullets items={['The full JEE syllabus in one pack', allPack.savings ? `Save ${formatPrice(allPack.savings.amount)} on the list price` : 'Lowest price per chapter', 'New chapters unlock automatically']} />
+                <Bullets items={['The full JEE syllabus in one pack', allPack.savings ? `Save ${formatPrice(allPack.savings.amount)} on the list price` : 'One payment for every chapter', 'New chapters unlock automatically']} />
                 <div className="mt-auto pt-8">
                   <Button to={notePath(allPack.slug)} variant="accent" size="lg" className="w-full" iconRight={ArrowRight}>
                     Get all three subjects
