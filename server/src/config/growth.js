@@ -36,9 +36,9 @@ function readMilestones(raw) {
 // Refer-and-earn gift cards. A student whose friends reach `friends` (counted below) unlocks a gift card worth a fixed
 // `valuePaise`. An admin approves and sends each one by hand.
 export const DEFAULT_GIFT_TIERS = [
-  { friends: 5, valuePaise: 50000 },
-  { friends: 10, valuePaise: 150000 },
-  { friends: 25, valuePaise: 500000 },
+  { friends: 5, valuePaise: 15000 },
+  { friends: 10, valuePaise: 35000 },
+  { friends: 25, valuePaise: 100000 },
 ]
 
 function readGiftTiers(raw) {
