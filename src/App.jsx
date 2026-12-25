@@ -44,6 +44,8 @@ export default function App() {
       <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/read/:slug" element={<Reader />} />
+        {/* A second copy of Ray Optics was taken off sale; links to it go to the one that is sold. */}
+        <Route path="/read/ray-optics-3" element={<Navigate to="/read/ray-optics-2?preview=1" replace />} />
         <Route path="/admin/*" element={<AdminApp />} />
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
@@ -54,6 +56,7 @@ export default function App() {
           <Route path="/resource/:id" element={<Navigate to="/notes" replace />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/notes/:slug" element={<NoteDetails />} />
+          <Route path="/notes/ray-optics-3" element={<Navigate to="/notes/ray-optics-2" replace />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/library" element={<Library />} />
           <Route path="/policies" element={<Policies />} />
