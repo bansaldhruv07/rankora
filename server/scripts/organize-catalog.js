@@ -7,7 +7,7 @@
 // What it does
 //   1. Matches each note to a chapter by its title and sets `chapter` and `sortOrder` to the NCERT book order
 //      (Class 11 then Class 12, Physics, then Chemistry, then Mathematics).
-//   2. Every note is priced the same: ₹29 selling, ₹49 original. Chapters marked `hard` below also get difficulty "Hard".
+//   2. Every note is priced the same: ₹29, with no "original" price. Chapters marked `hard` below also get difficulty "Hard".
 //   3. Creates or extends the four packs (BUNDLES below) from the notes that exist and sets their fixed prices.
 //      Newly published notes are added to them (and existing buyers get them).
 //   4. Sets up the coupons in COUPONS (WELCOME10 is applied automatically at checkout) and switches off RETIRED_COUPONS.
@@ -28,7 +28,6 @@ const APPLY = process.argv.includes('--apply')
 // Settings you may want to change
 // ---------------------------------------------------------------------------------------------
 const NOTE_PRICE = 29 // selling price of every chapter (rupees)
-const NOTE_MRP = 49 // original price shown struck through
 
 // `m` is matched against the note title (lower case, punctuation turned into spaces). `hard` marks the chapters
 // students find toughest. Order in each list = book order.
@@ -117,14 +116,14 @@ const SUBJECT_BASE = { physics: 100, chemistry: 1000, mathematics: 2000 }
 const STEP = 10
 
 // The only packs on sale. `price` is in rupees: Complete Physics ₹349, Complete Chemistry ₹349, Complete Mathematics
-// ₹249 and all three subjects ₹999 (no welcome coupon on that one; only a teacher code discounts it). Note that ₹999 is
-// MORE than the three subject packs together (₹947). The selling copy is written from the notes each pack actually
-// contains, and the price is shown against what those notes cost at the original price (number of notes x NOTE_MRP).
+// ₹249 and all three subjects ₹799 (no welcome coupon on that one; only a teacher code discounts it). The selling copy is
+// written from the notes each pack actually contains. No "original" price is stored: the site shows each pack against
+// what its notes cost bought one by one today.
 const BUNDLES = [
   { slug: 'physics-complete', subject: 'physics', classLevel: 'both', price: 349, sortOrder: 1, title: 'Complete Physics: Class 11 and 12' },
   { slug: 'chemistry-complete', subject: 'chemistry', classLevel: 'both', price: 349, sortOrder: 7, title: 'Complete Chemistry: Class 11 and 12' },
   { slug: 'mathematics-complete', subject: 'mathematics', classLevel: 'both', price: 249, sortOrder: 8, title: 'Complete Mathematics: Class 11 and 12' },
-  { slug: 'jee-complete-pcm', subject: 'mixed', classLevel: 'both', minSubjects: 3, price: 999, sortOrder: 9, title: 'Complete JEE: Physics, Chemistry and Mathematics' },
+  { slug: 'jee-complete-pcm', subject: 'mixed', classLevel: 'both', minSubjects: 3, price: 799, sortOrder: 9, title: 'Complete JEE: Physics, Chemistry and Mathematics' },
 ]
 
 // Real discounts only: no end date is invented. Add validUntil in the admin if you want one.
@@ -197,7 +196,7 @@ for (const note of notes) {
   const hit = matchChapter(note.subject, note.title) ?? matchChapter(note.subject, note.chapter)
   if (!hit) {
     unmatched.push(note)
-    plan.push({ note, set: { sortOrder: 9000 + plan.length, pricePaise: NOTE_PRICE * 100, mrpPaise: NOTE_MRP * 100 }, chapter: null, primary: false })
+    plan.push({ note, set: { sortOrder: 9000 + plan.length, pricePaise: NOTE_PRICE * 100 }, chapter: null, primary: false })
     continue
   }
   const key = `${note.subject}:${hit.index}`
@@ -212,7 +211,7 @@ for (const note of notes) {
   }
   const duplicates = plan.filter((p) => p.key === key).length
   const sortOrder = SUBJECT_BASE[note.subject] + hit.index * STEP + (primary ? 0 : duplicates)
-  const set = { sortOrder, chapter: hit.name, pricePaise: NOTE_PRICE * 100, mrpPaise: NOTE_MRP * 100 }
+  const set = { sortOrder, chapter: hit.name, pricePaise: NOTE_PRICE * 100 }
   if (hit.hard) set.difficulty = 'Hard'
   const entry = { note, key, hit, set, primary }
   plan.push(entry)
@@ -223,24 +222,23 @@ console.log('NOTES (book order)')
 const rows = [...plan].sort((a, b) => a.set.sortOrder - b.set.sortOrder)
 for (const { note, set, hit, primary } of rows) {
   const price = set.pricePaise ?? note.pricePaise
-  const mrp = set.mrpPaise ?? note.mrpPaise
   const changed = []
   if (note.sortOrder !== set.sortOrder) changed.push(`order ${note.sortOrder}->${set.sortOrder}`)
   if (set.chapter && note.chapter !== set.chapter) changed.push('chapter')
   if (set.difficulty && note.difficulty !== set.difficulty) changed.push(`difficulty ${note.difficulty ?? '-'}->Hard`)
-  if (set.pricePaise != null && (note.pricePaise !== set.pricePaise || note.mrpPaise !== set.mrpPaise)) changed.push(`price ${rupees(note.pricePaise)}/${note.mrpPaise != null ? rupees(note.mrpPaise) : '-'}->${rupees(price)}/${rupees(mrp)}`)
+  if (note.pricePaise !== price || note.mrpPaise != null) changed.push(`price ${rupees(note.pricePaise)}${note.mrpPaise != null ? ` (struck ${rupees(note.mrpPaise)})` : ''}->${rupees(price)}`)
   console.log(
-    `  ${String(set.sortOrder).padStart(4)}  ${(hit?.name ?? '(no match)').padEnd(38)} ${note.slug.padEnd(40)} ${rupees(price)}/${mrp != null ? rupees(mrp) : '-'}${primary ? '' : '  [DUPLICATE of the same chapter, kept out of bundles]'}${changed.length ? '   <- ' + changed.join(', ') : ''}`,
+    `  ${String(set.sortOrder).padStart(4)}  ${(hit?.name ?? '(no match)').padEnd(38)} ${note.slug.padEnd(40)} ${rupees(price)}${primary ? '' : '  [DUPLICATE of the same chapter, kept out of bundles]'}${changed.length ? '   <- ' + changed.join(', ') : ''}`,
   )
 }
 if (unmatched.length) console.log(`\n  No chapter matched (sorted last, left as they are): ${unmatched.map((n) => `"${n.title}"`).join(', ')}`)
 
 if (APPLY) {
   for (const { note, set } of plan) {
-    const differs = Object.entries(set).some(([k, v]) => note[k] !== v)
+    const differs = Object.entries(set).some(([k, v]) => note[k] !== v) || note.mrpPaise != null
     if (!differs) continue
-    backup.notes.push({ id: String(note._id), slug: note.slug, before: Object.fromEntries(Object.keys(set).map((k) => [k, note[k] ?? null])) })
-    await Product.updateOne({ _id: note._id }, { $set: set })
+    backup.notes.push({ id: String(note._id), slug: note.slug, before: { ...Object.fromEntries(Object.keys(set).map((k) => [k, note[k] ?? null])), mrpPaise: note.mrpPaise ?? null } })
+    await Product.updateOne({ _id: note._id }, { $set: set, $unset: { mrpPaise: '' } })
   }
 }
 
@@ -261,14 +259,11 @@ for (const spec of BUNDLES) {
   const price = spec.price * 100
   const ids = picked.map((p) => p.note._id)
   const existing = await Product.findOne({ slug: spec.slug })
-  // A pack is shown against what its notes cost at the original price, counting every note it will hold.
-  const held_ids = new Set([...(existing?.bundleItems ?? []).map(String), ...ids.map(String)])
-  const mrp = held_ids.size * NOTE_MRP * 100
 
   if (existing) {
     const have = new Set(existing.bundleItems.map(String))
     const added = ids.filter((id) => !have.has(String(id)))
-    const repriced = existing.pricePaise !== price || (existing.mrpPaise ?? null) !== mrp
+    const repriced = existing.pricePaise !== price || existing.mrpPaise != null
     const copy = pitchFor(spec, picked)
     const contents = picked.map((p) => p.hit.name).slice(0, 60)
     const sameList = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
@@ -277,7 +272,7 @@ for (const spec of BUNDLES) {
     const copyChanged = !(existing.summary === copy.summary && existing.description === copy.description && sameList(existing.includes, copy.includes) && sameList(existing.audience, copy.audience) && sameList(existing.contents, contents))
     console.log(
       `  = ${spec.slug.padEnd(32)} exists (${existing.bundleItems.length} notes, ${rupees(existing.pricePaise)})` +
-        `${repriced ? `, price -> ${rupees(price)} (worth ${rupees(mrp)})` : ''}` +
+        `${repriced ? `, price -> ${rupees(price)}` : ''}` +
         `${added.length ? `, would add ${added.length} new ${added.length === 1 ? 'note' : 'notes'}` : ''}${copyChanged ? ', selling copy refreshed' : ''}${publish ? ', PUBLISHED (its notes are now worth more than its price)' : ''}${!repriced && !added.length && !copyChanged && !publish ? ', up to date' : ''}`,
     )
     if (APPLY && (added.length || repriced || copyChanged || publish)) {
@@ -285,15 +280,15 @@ for (const spec of BUNDLES) {
       if (publish) Object.assign($set, { status: 'published', publishedAt: new Date() })
       if (copyChanged) Object.assign($set, { summary: copy.summary, description: copy.description, includes: copy.includes, audience: copy.audience, contents })
       if (added.length) $set.bundleItems = [...existing.bundleItems, ...added]
-      if (repriced) Object.assign($set, { pricePaise: price, mrpPaise: mrp })
-      await Product.updateOne({ _id: existing._id }, { $set })
+      if (repriced) $set.pricePaise = price
+      await Product.updateOne({ _id: existing._id }, { $set, ...(repriced ? { $unset: { mrpPaise: '' } } : {}) })
       if (added.length) await extendBundleBuyers(existing._id, added)
       backup.bundlesExtended.push({ slug: spec.slug, published: publish || undefined, added: added.map(String), before: repriced ? { pricePaise: existing.pricePaise, mrpPaise: existing.mrpPaise ?? null } : undefined })
     }
     continue
   }
   const copy = pitchFor(spec, picked)
-  const save = Math.round((1 - price / sum) * 100)
+  const save = Math.floor(((sum - price) * 100) / sum)
   // Never sell a pack for more than its notes cost separately: hold it as a draft until more notes are published.
   const held = price > sum
   if (held) console.log(`  ! ${spec.slug.padEnd(32)} HELD AS DRAFT: ${rupees(price)} is above the ${rupees(sum)} its ${picked.length} notes cost separately. Publish more notes, re-run, then publish the pack.`)
@@ -309,7 +304,6 @@ for (const spec of BUNDLES) {
       subject: spec.subject,
       classLevel: spec.classLevel,
       pricePaise: price,
-      mrpPaise: mrp,
       premiumEligible: false,
       status: held ? 'draft' : 'published',
       ...(held ? {} : { publishedAt: new Date() }),

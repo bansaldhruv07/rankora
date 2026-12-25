@@ -149,7 +149,7 @@ describe('admin content management', () => {
     assert.equal(p.hasFile, true)
     assert.equal(p.premiumEligible, true, 'included in Premium by default')
     assert.equal(p.price, 29, 'default selling price')
-    assert.equal(p.mrp, 49, 'default original price')
+    assert.equal(p.mrp, null, 'no original price is invented')
     assert.ok(!JSON.stringify(res.body).includes('notes/'), 'storage key leaked')
     assert.equal((await client().get(`/api/products/${p.slug}`)).status, 404, 'drafts are not public')
   })

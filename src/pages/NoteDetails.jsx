@@ -5,6 +5,8 @@ import BundleCard from '../components/store/BundleCard'
 import PriceTag from '../components/store/PriceTag'
 import ProductCard from '../components/store/ProductCard'
 import SampleCover from '../components/store/SampleCover'
+import ThreePackSaving from '../components/store/ThreePackSaving'
+import { ALL_PACK } from '../hooks/usePacks'
 import { useSamplePreview } from '../components/store/useSamplePreview'
 import AddToCartButton from '../components/cart/AddToCartButton'
 import CheckoutModal from '../components/pricing/CheckoutModal'
@@ -184,6 +186,7 @@ function Detail({ product }) {
                         {isBundle ? `${formatPrice(product.savings.referencePrice)} if you bought these notes one by one. ` : ''}You save {formatPrice(product.savings.amount)}.
                       </p>
                     )}
+                    {product.slug === ALL_PACK && <ThreePackSaving className="mt-2" />}
                     <div className="mt-6 flex flex-col gap-3">
                       {free ? (
                         <Button to={readPath(product.slug)} variant="accent" size="lg" icon={BookOpen}>

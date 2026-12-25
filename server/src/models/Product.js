@@ -83,17 +83,17 @@ productSchema.pre('validate', function checkPrices() {
   }
 })
 
-// Savings are only reported when they are real: against an explicit MRP, or (bundles) the sum of
-// the included notes' current selling prices.
+// Savings are only reported when they are real: a note against its original price, a pack against what its notes cost
+// bought one by one today (never a stored "original" price). Percentages are rounded down.
 export function savingsFor(pricePaise, referencePaise) {
   if (!referencePaise || referencePaise <= pricePaise) return null
   const amount = referencePaise - pricePaise
-  return { amount: amount / 100, percent: Math.round((amount / referencePaise) * 100), referencePrice: referencePaise / 100 }
+  return { amount: amount / 100, percent: Math.floor((amount * 100) / referencePaise), referencePrice: referencePaise / 100 }
 }
 
 productSchema.methods.toPublic = function toPublic({ admin = false, items, separatePaise } = {}) {
   const sample = this.sample
-  const reference = this.kind === 'bundle' ? Math.max(this.mrpPaise ?? 0, separatePaise ?? 0) : this.mrpPaise
+  const reference = this.kind === 'bundle' ? separatePaise : this.mrpPaise
   const out = {
     id: String(this._id),
     slug: this.slug,

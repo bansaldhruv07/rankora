@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Check, Crown, Layers } from 'lucide-react'
 import PageHeader from '../components/common/PageHeader'
 import FaqSection from '../components/home/FaqSection'
+import ThreePackSaving from '../components/store/ThreePackSaving'
 import Button from '../components/ui/Button'
 import Reveal from '../components/ui/Reveal'
 import { useApi } from '../hooks/useApi'
@@ -104,7 +105,8 @@ export default function Pricing() {
                   {allPack.savings && <s className="text-lg text-ink-400">{formatPrice(allPack.savings.referencePrice)}</s>}
                 </p>
                 <p className="mt-2 text-ink-600">Physics, Chemistry and Mathematics together.</p>
-                <Bullets items={['The full JEE syllabus in one pack', allPack.savings ? `Save ${formatPrice(allPack.savings.amount)} on the list price` : 'One payment for every chapter', 'New chapters unlock automatically']} />
+                <ThreePackSaving className="mt-2" />
+                <Bullets items={['The full JEE syllabus in one pack', allPack.savings ? `Save ${formatPrice(allPack.savings.amount)} against buying the chapters one by one` : 'One payment for every chapter', 'New chapters unlock automatically']} />
                 <div className="mt-auto pt-8">
                   <Button to={notePath(allPack.slug)} variant="accent" size="lg" className="w-full" iconRight={ArrowRight}>
                     Get all three subjects

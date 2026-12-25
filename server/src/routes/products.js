@@ -6,6 +6,7 @@ import { quote, quoteToPublic } from '../services/pricing.js'
 import { readAttribution } from '../services/growth/attribution.js'
 import { ensureSample, sampleKey } from '../services/documents.js'
 import { getObject } from '../services/storage.js'
+import { bundleContext } from '../services/bundles.js'
 import { notFound } from '../utils/AppError.js'
 import { asyncHandler, escapeRegex, ok, pageMeta, pageParams, parse } from '../utils/http.js'
 
@@ -30,17 +31,6 @@ const SORTS = {
   newest: { publishedAt: -1, createdAt: -1 },
   'price-asc': { pricePaise: 1, sortOrder: 1 },
   'price-desc': { pricePaise: -1, sortOrder: 1 },
-}
-
-// Sum of the current selling prices of a bundle's published notes: the honest "bought separately" total.
-async function bundleContext(bundles) {
-  const ids = [...new Set(bundles.flatMap((b) => b.bundleItems.map(String)))]
-  const items = ids.length ? await Product.find({ _id: { $in: ids }, status: 'published', kind: 'note' }) : []
-  const byId = new Map(items.map((item) => [String(item._id), item]))
-  return (bundle) => {
-    const own = bundle.bundleItems.map((id) => byId.get(String(id))).filter(Boolean)
-    return { items: own, separatePaise: own.reduce((sum, item) => sum + item.pricePaise, 0) }
-  }
 }
 
 async function serialise(products, extra = {}) {
