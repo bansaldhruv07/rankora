@@ -146,7 +146,7 @@ router.post(
 
     const product = await Product.findOne({ slug, status: 'published' })
     if (!product) throw notFound('Product not found')
-    if (product.pricePaise <= 0) throw badRequest('This product is free and cannot be purchased')
+    if (product.pricePaise <= 0 || product.freeChapter) throw badRequest('This product is free and cannot be purchased')
     await assertNotOwned(req.user._id, product)
 
     const attribution = readAttribution(req)

@@ -38,10 +38,12 @@ export default function ProductCard({ product, owned = false, className }) {
         <div className="mt-auto pt-4">
           {owned ? (
             <p className="text-sm font-semibold text-sage-700">In your library</p>
+          ) : product.freeChapter ? (
+            <p className="text-sm font-semibold text-sage-700">Free chapter</p>
           ) : (
             <PriceTag product={product} />
           )}
-          {!owned && product.kind === 'note' && product.price > 0 && (
+          {!owned && !product.freeChapter && product.kind === 'note' && product.price > 0 && (
             // Sits above the card's full-size link so it can be clicked on its own.
             <div className="relative z-10 mt-3">
               <AddToCartButton slug={product.slug} size="sm" variant="soft" />

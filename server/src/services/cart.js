@@ -9,7 +9,7 @@ import { hasAccess, ownsBundle } from './entitlements.js'
 // Order follows the request. Duplicates are ignored.
 export async function loadCart(slugs, userId) {
   const unique = [...new Set(slugs)]
-  const found = await Product.find({ slug: { $in: unique }, status: 'published', kind: { $in: ['note', 'bundle'] }, pricePaise: { $gt: 0 } })
+  const found = await Product.find({ slug: { $in: unique }, status: 'published', kind: { $in: ['note', 'bundle'] }, pricePaise: { $gt: 0 }, freeChapter: { $ne: true } })
   const bySlug = new Map(found.map((p) => [p.slug, p]))
   const unavailable = unique.filter((slug) => !bySlug.has(slug))
   const candidates = unique.filter((slug) => bySlug.has(slug)).map((slug) => bySlug.get(slug))

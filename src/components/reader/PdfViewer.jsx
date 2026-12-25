@@ -133,7 +133,7 @@ export default function PdfViewer({ session, title, onBack, onPage, onExpired, o
     let task
     ;(async () => {
       try {
-        const opened = await openDocument(token)
+        const opened = await openDocument(token, { whole: session.mode === 'preview' })
         task = opened.task
         const pdf = await opened.promise
         const first = await pdf.getPage(1)
@@ -154,7 +154,7 @@ export default function PdfViewer({ session, title, onBack, onPage, onExpired, o
       cancelled = true
       task?.destroy()
     }
-  }, [token, onExpired, onFatal])
+  }, [token, session.mode, onExpired, onFatal])
 
   // Track the scroller's width (rotation, window resize); keep the reader's place when it changes.
   useEffect(() => {

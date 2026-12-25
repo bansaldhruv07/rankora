@@ -72,7 +72,7 @@ function Detail({ product }) {
   const isBundle = product.kind === 'bundle'
   const theme = getSubjectTheme(product.subject)
   const owned = access.productSlugs.includes(product.slug) || (access.premium && product.premiumIncluded)
-  const free = product.price === 0
+  const free = product.price === 0 || product.freeChapter
   const sample = useSamplePreview(product, owned)
   const { data: library } = useApi(owned && user ? '/library' : null)
   const progress = library?.items.find((item) => item.product.slug === product.slug)?.progress
@@ -180,15 +180,19 @@ function Detail({ product }) {
                 ) : (
                   <>
                     <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-400">Price</p>
-                    <PriceTag product={product} size="lg" className="mt-1" />
-                    {product.savings && (
+                    {product.freeChapter ? <p className="mt-1 font-display text-3xl font-semibold">Free chapter</p> : <PriceTag product={product} size="lg" className="mt-1" />}
+                    {product.savings && !product.freeChapter && (
                       <p className="mt-2 text-sm leading-relaxed text-ink-600">
                         {isBundle ? `${formatPrice(product.savings.referencePrice)} if you bought these notes one by one. ` : ''}You save {formatPrice(product.savings.amount)}.
                       </p>
                     )}
                     {product.slug === ALL_PACK && <ThreePackSaving className="mt-2" />}
                     <div className="mt-6 flex flex-col gap-3">
-                      {free ? (
+                      {product.freeChapter ? (
+                        <Button to={readPath(product.slug, { preview: true })} variant="accent" size="lg" icon={BookOpen}>
+                          Read free chapter · {pluralize(product.previewPageCount, 'page')}
+                        </Button>
+                      ) : free ? (
                         <Button to={readPath(product.slug)} variant="accent" size="lg" icon={BookOpen}>
                           Read for free
                         </Button>
@@ -200,7 +204,7 @@ function Detail({ product }) {
                           <AddToCartButton slug={product.slug} size="lg" />
                         </>
                       )}
-                      {product.previewPageCount > 0 && (
+                      {product.previewPageCount > 0 && !product.freeChapter && (
                         <Button to={readPath(product.slug, { preview: true })} variant="outline" size="lg" icon={Eye}>
                           Read free sample · {pluralize(product.previewPageCount, 'page')}
                         </Button>
@@ -215,6 +219,7 @@ function Detail({ product }) {
                         </button>
                       </p>
                     )}
+                    {!product.freeChapter && (
                     <ul className="mt-6 space-y-2.5 border-t border-line-soft pt-5 text-sm text-ink-700">
                       <li className="flex gap-2.5">
                         <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-sage-600" />
@@ -229,6 +234,7 @@ function Detail({ product }) {
                         Secure payment through Razorpay
                       </li>
                     </ul>
+                    )}
                     <p className="mt-5 flex items-center gap-2 border-t border-line-soft pt-4 text-xs text-ink-600">
                       <ShieldCheck size={15} aria-hidden="true" className="shrink-0 text-ember-600" />
                       Made by an IIT Delhi student and used in her own JEE prep
@@ -292,7 +298,7 @@ function Detail({ product }) {
             </Section>
           )}
 
-          {product.previewPageCount > 0 && !owned && (
+          {product.previewPageCount > 0 && !product.freeChapter && !owned && (
             <Section eyebrow="Try before you buy" title="Read a free sample">
               <Card className="flex flex-col items-start gap-4 bg-ivory-100 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-md leading-relaxed text-ink-700">

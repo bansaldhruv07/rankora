@@ -13,14 +13,16 @@ export function loadPdfjs() {
 }
 
 // Opens the document through the authorised stream. The token travels in a header (never in the URL),
-// and the signed-in cookie is sent alongside it. Only the byte ranges that are needed are requested.
-export async function openDocument(token) {
+// and the signed-in cookie is sent alongside it. A bought note is fetched by byte range as pages are needed. A sample
+// is only a few pages, so it is fetched once, whole: ranges would download parts of it a second time.
+export async function openDocument(token, { whole = false } = {}) {
   const pdfjs = await loadPdfjs()
   const task = pdfjs.getDocument({
     url: readerStreamUrl(),
     httpHeaders: { 'X-Reader-Token': token, 'X-Requested-With': 'jeedge' },
     withCredentials: true,
     disableAutoFetch: true,
+    disableRange: whole,
     rangeChunkSize: 131072,
     enableXfa: false,
     standardFontDataUrl: '/pdfjs/standard_fonts/',

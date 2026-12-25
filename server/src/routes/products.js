@@ -7,7 +7,7 @@ import { readAttribution } from '../services/growth/attribution.js'
 import { ensureSample, sampleKey } from '../services/documents.js'
 import { getObject } from '../services/storage.js'
 import { bundleContext } from '../services/bundles.js'
-import { notFound } from '../utils/AppError.js'
+import { badRequest, notFound } from '../utils/AppError.js'
 import { asyncHandler, escapeRegex, ok, pageMeta, pageParams, parse } from '../utils/http.js'
 
 const router = Router()
@@ -101,6 +101,7 @@ router.post(
     const slug = slugParam.safeParse(req.params.slug)
     const product = slug.success ? await Product.findOne({ slug: slug.data, status: 'published' }) : null
     if (!product) throw notFound('Product not found')
+    if (product.freeChapter) throw badRequest('This chapter is free to read')
     const { coupon, useCredit } = parse(z.object({ coupon: z.string().trim().max(30).optional(), useCredit: z.boolean().optional() }), req.body ?? {})
     const q = await quote({ product, code: coupon, user: req.user, attribution: readAttribution(req), useCredit })
     ok(res, quoteToPublic(q))

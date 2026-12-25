@@ -17,7 +17,7 @@ function sessionPayload({ session, token, product, identity, progress }) {
     // `pages` is what the file contains; `totalPages` is the full length of the note (shown to the student in a sample).
     document: { slug: product.slug, title: product.title, pages: session.pages, totalPages: product.file.pages, size: session.fileSize },
     // Text for the on-screen watermark layer. Built here from the authenticated account, never from the client.
-    watermark: identity ? { ...identity, seed: Number.parseInt(String(session._id).slice(-6), 16) } : { label: 'SAMPLE', seed: 0 },
+    watermark: identity ? { ...identity, seed: Number.parseInt(String(session._id).slice(-6), 16) } : { label: product.freeChapter ? 'FREE CHAPTER' : 'SAMPLE', seed: 0 },
     progress: progress ? { page: progress.page } : null,
   }
 }

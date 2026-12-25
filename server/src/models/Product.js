@@ -62,6 +62,8 @@ const productSchema = new mongoose.Schema(
     premiumEligible: { type: Boolean, default: true },
     // 1-based page numbers shown as the free sample.
     previewPages: [{ type: Number, min: 1, max: 5000 }],
+    // Every page is free to read and the note is not sold on its own. Packs still include it.
+    freeChapter: { type: Boolean, default: false },
     bundleItems: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
     viewCount: { type: Number, default: 0 },
     // Cover image reference. Public marketing asset: only `coverUrl` is ever serialised, never the key.
@@ -120,6 +122,7 @@ productSchema.methods.toPublic = function toPublic({ admin = false, items, separ
     mrp: this.mrpPaise != null ? this.mrpPaise / 100 : null,
     savings: savingsFor(this.pricePaise, reference),
     previewPageCount: this.previewPages?.length ?? 0,
+    freeChapter: Boolean(this.freeChapter),
     hasCover: Boolean(this.cover?.key),
     coverUrl: this.cover?.key ? `/api/products/${this.slug}/cover?v=${this.cover.version ?? 1}` : null,
     sortOrder: this.sortOrder,

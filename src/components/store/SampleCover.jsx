@@ -27,7 +27,7 @@ export default function SampleCover({ product, preview, compact = false, classNa
                   <span className="size-8 animate-spin rounded-full border-2 border-black/10 border-t-ember-500" />
                 </span>
               )}
-              <span className="absolute right-2 top-2 rounded-full bg-black/75 px-2.5 py-1 font-mono text-[0.62rem] font-bold uppercase tracking-wide text-white">Free sample</span>
+              <span className="absolute right-2 top-2 rounded-full bg-black/75 px-2.5 py-1 font-mono text-[0.62rem] font-bold uppercase tracking-wide text-white">{product.freeChapter ? 'Free chapter' : 'Free sample'}</span>
               <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
             </div>
           )}
@@ -43,7 +43,7 @@ export default function SampleCover({ product, preview, compact = false, classNa
           )}
         >
           <BookOpen size={15} aria-hidden="true" />
-          Read sample
+          {product.freeChapter ? 'Read free chapter' : 'Read sample'}
         </Link>
       )}
     </div>
@@ -58,7 +58,7 @@ export function SampleLink({ product }) {
       className="relative z-10 mt-2 flex w-fit items-center gap-1.5 text-xs font-semibold text-ember-600 underline-offset-4 hover:underline"
     >
       <Eye size={13} aria-hidden="true" />
-      Read sample · {pluralize(product.previewPageCount, 'page')} free
+      {product.freeChapter ? 'Read free chapter' : 'Read sample'} · {pluralize(product.previewPageCount, 'page')}{product.freeChapter ? '' : ' free'}
     </Link>
   )
 }

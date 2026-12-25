@@ -11,7 +11,7 @@ const apply = process.argv.includes('--apply')
 assertEnv()
 await mongoose.connect(env.mongoUri, { serverSelectionTimeoutMS: 8000 })
 
-const notes = await Product.find({ kind: 'note', 'file.key': { $exists: true } }).select('title previewPages file.pages')
+const notes = await Product.find({ kind: 'note', 'file.key': { $exists: true }, freeChapter: { $ne: true } }).select('title previewPages file.pages')
 const tally = new Map()
 let changed = 0
 for (const note of notes) {

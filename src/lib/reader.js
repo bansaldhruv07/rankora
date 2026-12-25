@@ -1,9 +1,14 @@
 import { API_BASE, api } from './api'
+import { loadPdfjs } from './pdf'
 
 const headers = (token) => ({ 'X-Reader-Token': token })
 
 // Opens a reading session. The server decides from the signed-in account whether this is allowed.
-export const openReaderSession = (slug, mode = 'full') => api('/reader/sessions', { method: 'POST', body: { product: slug, mode } }).then((json) => json.data)
+export const openReaderSession = (slug, mode = 'full') => {
+  // The PDF engine downloads while the server prepares the session, instead of after it.
+  loadPdfjs().catch(() => {})
+  return api('/reader/sessions', { method: 'POST', body: { product: slug, mode } }).then((json) => json.data)
+}
 
 export const saveProgress = (token, page) => api('/reader/progress', { method: 'PUT', body: { page }, headers: headers(token) })
 

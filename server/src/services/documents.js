@@ -43,12 +43,12 @@ export const watermarkedKey = ({ userId, product, orderRef }) =>
   `derived/wm-${sha256Hex(`${userId}|${product._id}|v${product.file.version}|${orderRef}|${WATERMARK_VERSION}`).slice(0, 40)}.pdf`
 
 export const sampleKey = (product) =>
-  `derived/pv-${sha256Hex(`${product._id}|v${product.file.version}|${product.previewPages.join(',')}|s${SAMPLE_VERSION}`).slice(0, 40)}.pdf`
+  `derived/pv-${sha256Hex(`${product._id}|v${product.file.version}|${product.previewPages.join(',')}|s${SAMPLE_VERSION}${product.freeChapter ? '|free' : ''}`).slice(0, 40)}.pdf`
 
 export const ensureWatermarked = (key, product, identity) =>
   ensureObject(key, async () => watermarkPdf(await getObject(product.file.key), identity), limited)
 
 export const ensureSample = (key, product) =>
-  ensureObject(key, async () => buildSamplePdf(await getObject(product.file.key), product.previewPages))
+  ensureObject(key, async () => buildSamplePdf(await getObject(product.file.key), product.previewPages, { freeChapter: product.freeChapter }))
 
 export const sweepDerived = () => sweepPrefix('derived', env.reader.derivedTtlHours * 3600 * 1000)

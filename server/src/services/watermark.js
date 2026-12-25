@@ -67,7 +67,8 @@ export async function watermarkPdf(buffer, identity) {
 
 // Free sample: ONLY the chosen (free) pages, stamped "SAMPLE". Locked pages are never copied into this file,
 // so they cannot be recovered from what the browser receives. 1-based page numbers.
-export async function buildSamplePdf(buffer, pageNumbers) {
+export async function buildSamplePdf(buffer, pageNumbers, { freeChapter = false } = {}) {
+  const stamp = freeChapter ? 'FREE' : 'SAMPLE'
   const source = await PDFDocument.load(buffer, { ignoreEncryption: true, updateMetadata: false })
   const valid = [...new Set(pageNumbers)].filter((n) => Number.isInteger(n) && n >= 1 && n <= source.getPageCount()).sort((a, b) => a - b)
   if (valid.length === 0) throw new Error('No valid preview pages')
@@ -78,8 +79,8 @@ export async function buildSamplePdf(buffer, pageNumbers) {
     out.addPage(page)
     const { width, height } = page.getSize()
     const size = Math.min(width, height) / 6
-    const w = font.widthOfTextAtSize('SAMPLE', size)
-    page.drawText('SAMPLE', {
+    const w = font.widthOfTextAtSize(stamp, size)
+    page.drawText(stamp, {
       x: width / 2 - (w / 2) * Math.cos(Math.PI / 5),
       y: height / 2 - (w / 2) * Math.sin(Math.PI / 5),
       size,
@@ -88,7 +89,7 @@ export async function buildSamplePdf(buffer, pageNumbers) {
       opacity: 0.1,
       rotate: degrees(36),
     })
-    page.drawText('Free sample from JEEdge', { x: 18, y: 8, size: 7, font, color: rgb(0.4, 0.4, 0.45), opacity: 0.8 })
+    page.drawText(freeChapter ? 'Free chapter from JEEdge' : 'Free sample from JEEdge', { x: 18, y: 8, size: 7, font, color: rgb(0.4, 0.4, 0.45), opacity: 0.8 })
   }
   return Buffer.from(await out.save({ useObjectStreams: true }))
 }

@@ -253,6 +253,7 @@ router.put(
     product.previewPages = product.previewPages.filter((n) => n <= info.pages)
     // A note getting its first PDF starts with the standard sample.
     if (!previousPages && product.previewPages.length === 0) product.previewPages = standardSamplePages(info.pages)
+    if (product.freeChapter) product.previewPages = Array.from({ length: info.pages }, (_, i) => i + 1)
     await product.save()
     for (const old of dropped) await deleteObject(old.key).catch(() => {})
     await audit(req, 'product.file.replace', { type: 'product', id: product._id, summary: `Replaced PDF of "${product.title}" (v${file.version})`, meta: { pages: info.pages, size: info.size } })
@@ -319,7 +320,7 @@ router.post(
         .refine((body) => body.standard || body.count !== undefined, { message: 'Choose a number of pages or the standard rule' }),
       req.body ?? {},
     )
-    const notes = await Product.find({ kind: 'note', 'file.key': { $exists: true } }).select('title previewPages file.pages')
+    const notes = await Product.find({ kind: 'note', 'file.key': { $exists: true }, freeChapter: { $ne: true } }).select('title previewPages file.pages')
     let changed = 0
     for (const note of notes) {
       if (scope === 'empty' && note.previewPages.length) continue
