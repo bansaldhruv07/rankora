@@ -125,7 +125,7 @@ export default function ReaderScreen({ openSession, backTo, signInHint = 'Sign i
         <div role="status">
           <span aria-hidden="true" className="mx-auto block size-10 animate-spin rounded-full border-2 border-white/20 border-t-ember-400" />
           <p className="mt-4 font-display text-lg text-ivory-50">Preparing your copy…</p>
-          <p className="mt-1 text-sm">Adding your personal watermark.</p>
+          <p className="mt-1 text-sm">Adding your personal watermark. The first time can take up to a minute.</p>
         </div>
       </div>
     )

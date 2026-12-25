@@ -6,6 +6,7 @@ import AuthProvider from "./components/auth/AuthProvider";
 import CartProvider from "./components/cart/CartProvider";
 import GrowthCapture from "./components/growth/GrowthCapture";
 import ToastProvider from "./components/ui/ToastProvider";
+import { useCopyGuard } from "./hooks/useCopyGuard";
 import Account from "./pages/Account";
 import Cart from "./pages/Cart";
 import Home from "./pages/Home";
@@ -30,6 +31,7 @@ const Loading = () => (
 );
 
 export default function App() {
+  useCopyGuard();
   return (
     <ToastProvider>
       <AuthProvider>

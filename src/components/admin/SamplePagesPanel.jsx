@@ -36,13 +36,13 @@ export default function SamplePagesPanel({ onDone }) {
         Free sample for every note
       </p>
       <p className="mt-1 text-sm text-ink-600">
-        Every new note starts with the standard sample: 1 page for a 2 or 3 page note, 2 pages for 4 pages, 3 pages for 5 or more. Change it for all notes here, or on any note on its own page. A note always keeps at least one page locked.
+        Every new note starts with the standard sample: its first page (a 1 page note has none). Change it for all notes here, or on any note on its own page. A note always keeps at least one page locked.
       </p>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="mb-1.5 block text-xs font-medium text-ink-600">Free pages</span>
           <select value={standard ? 'standard' : 'custom'} onChange={(e) => setStandard(e.target.value === 'standard')} className={`${INPUT} w-56`}>
-            <option value="standard">Standard (by note length)</option>
+            <option value="standard">Standard (first page)</option>
             <option value="custom">The same number for every note</option>
           </select>
         </label>

@@ -1,5 +1,6 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
+import { PDFDocument, PDFName, StandardFonts, degrees, rgb } from 'pdf-lib'
 import { maskEmail } from '../utils/crypto.js'
+import { burnIntoImages } from './burnMark.js'
 
 // The built-in PDF font only encodes basic Latin, so anything else is replaced.
 export const toLatin = (text) =>
@@ -19,15 +20,30 @@ export function watermarkIdentity({ user, orderRef }) {
   }
 }
 
-// Tiles the identity diagonally across every page (so a crop of any region still carries it) and adds
-// a footer line. Applied to a derived copy only; the stored original is never modified.
-// This deters sharing and makes leaks traceable. It cannot stop screenshots or re-typing.
+// Marks the reader's copy: the identity is painted into the page pictures themselves (so a picture taken out of the
+// file is still marked), with a footer line. Pages that are not pictures get the identity tiled diagonally as text
+// instead. Applied to a derived copy only; the stored original is never modified.
+// This deters sharing and makes leaks traceable. It cannot stop screenshots, and someone determined can still try to
+// paint the mark out of a picture.
 export async function watermarkPdf(buffer, identity) {
-  const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true, updateMetadata: false })
+  const source = await PDFDocument.load(buffer, { ignoreEncryption: true, updateMetadata: false })
+  const burned = await burnIntoImages(source, [
+    toLatin(`${identity.name} | ${identity.masked}`),
+    toLatin(`ID ${identity.studentId} | ${identity.orderRef}`),
+  ])
+  // Copying the pages into a new document takes only what they use, so no untouched original is left behind in the file.
+  for (const page of source.getPages()) {
+    page.node.delete(PDFName.of('Thumb'))
+    page.node.delete(PDFName.of('PieceInfo'))
+  }
+  const pdf = await PDFDocument.create()
+  for (const page of await pdf.copyPages(source, source.getPageIndices())) pdf.addPage(page)
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const tile = toLatin(`${identity.name} | ${identity.masked} | ID ${identity.studentId} | ${identity.orderRef}`)
   const footer = toLatin(`Licensed to ${identity.name} (${identity.masked}) | ID ${identity.studentId} | ${identity.orderRef} | JEEdge`)
   const grey = rgb(0.35, 0.35, 0.38)
+  // A scanned note whose every page picture is marked needs no second pattern on top; the footer is enough.
+  const tiled = burned.skipped > 0 || burned.marked < pdf.getPageCount()
 
   for (const page of pdf.getPages()) {
     const { width, height } = page.getSize()
@@ -36,7 +52,7 @@ export async function watermarkPdf(buffer, identity) {
     const stepX = textWidth + 70
     const stepY = Math.max(130, height / 6)
     let row = 0
-    for (let y = -stepY; y < height + stepX; y += stepY, row += 1) {
+    for (let y = -stepY; tiled && y < height + stepX; y += stepY, row += 1) {
       // Alternate rows are shifted so the pattern has no straight vertical seams to crop along.
       for (let x = -stepX + (row % 2) * (stepX / 2); x < width; x += stepX) {
         page.drawText(tile, { x, y, size, font, color: grey, opacity: 0.16, rotate: degrees(32) })

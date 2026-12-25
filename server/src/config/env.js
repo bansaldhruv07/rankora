@@ -40,7 +40,7 @@ export const env = {
   reader: {
     idleMinutes: int(process.env.READER_SESSION_MINUTES, 30),
     maxHours: int(process.env.READER_MAX_SESSION_HOURS, 12),
-    maxActiveSessions: int(process.env.READER_MAX_ACTIVE_SESSIONS, 3),
+    maxActiveSessions: int(process.env.READER_MAX_ACTIVE_SESSIONS, 1),
     hourlyOpenLimit: int(process.env.READER_HOURLY_OPEN_LIMIT, 30),
     derivedTtlHours: int(process.env.DERIVED_TTL_HOURS, 6),
   },
