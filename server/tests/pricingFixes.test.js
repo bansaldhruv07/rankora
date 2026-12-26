@@ -11,7 +11,7 @@ describe('catalogue corrections', () => {
   beforeEach(resetDb)
 
   it('applies each correction once and finds nothing to do the second time', async () => {
-    const law = await makeProduct({ slug: 'laws-of-motion', price: 29, pages: 4, previewPages: [1], mrpPaise: 4900 })
+    const law = await makeProduct({ slug: 'laws-of-motion', price: 29, pages: 4, previewPages: [1, 2, 3, 4], freeChapter: true, mrpPaise: 4900 })
     await makeProduct({ slug: 'electrostatics-copyrightdhruv-bhoomi-3', price: 29, pages: 6, title: 'Electrostatics copyright@dhruv bhoomi' })
     await makeProduct({ slug: 'electromagnetic-waves-3', price: 29, pages: 1, classLevel: '11' })
     const kept = await makeProduct({ slug: 'ray-optics-2', price: 29, previewPages: [1] })
@@ -23,11 +23,11 @@ describe('catalogue corrections', () => {
 
     const get = (slug) => Product.findOne({ slug })
     assert.equal((await get('jee-complete-pcm')).pricePaise, 79900)
-    const free = await get('laws-of-motion')
-    assert.deepEqual([...free.previewPages], [1, 2, 3, 4])
-    assert.equal(free.freeChapter, true)
-    assert.equal(free.mrpPaise, undefined)
-    assert.equal(free.pricePaise, 2900)
+    const laws = await get('laws-of-motion')
+    assert.deepEqual([...laws.previewPages], [1])
+    assert.equal(laws.freeChapter, false)
+    assert.equal(laws.mrpPaise, undefined)
+    assert.equal(laws.pricePaise, 2900)
     const electro = await get('electrostatics-copyrightdhruv-bhoomi-3')
     assert.equal(electro.title, 'Electrostatics')
     assert.ok(electro.previewPages.length >= 1 && electro.previewPages.length < 6)

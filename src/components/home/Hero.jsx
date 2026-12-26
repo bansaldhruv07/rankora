@@ -7,8 +7,9 @@ import { BUNDLE_POSTERS } from '../../data/bundlePosters'
 import { useAuth } from '../../hooks/useAuth'
 import { useApi } from '../../hooks/useApi'
 import { useDaysToExam } from '../../hooks/useDaysToExam'
+import { ALL_PACK } from '../../hooks/usePacks'
 import { SITE, isLink } from '../../data/site'
-import { FREE_CHAPTER_PATH, ROUTES, notePath } from '../../utils/routes'
+import { ROUTES, SAMPLE_PATH, notePath } from '../../utils/routes'
 import { cn } from '../../utils/cn'
 import { formatPrice } from '../../utils/format'
 import { AtomArt, BulbArt, PencilArt, SparkleArt } from '../common/Clipart'
@@ -138,10 +139,40 @@ function PosterFan({ bySlug }) {
   )
 }
 
+// All three subjects in one pack, under the posters. Price and saving come from the catalogue.
+function AllPackOffer({ bundle }) {
+  const { access } = useAuth()
+  const owned = access.productSlugs.includes(bundle.slug)
+  return (
+    <div className="animate-rise stagger mx-auto mt-2 flex w-full max-w-md flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-ember-500 bg-surface p-3 shadow-lift sm:px-4 lg:-mt-8 lg:max-w-none" style={{ '--d': '440ms' }}>
+      <Link to={notePath(bundle.slug)} className="group min-w-0">
+        <span className="block text-sm font-semibold text-ink-900 group-hover:text-ember-600">All 3 subjects: Physics, Chemistry, Maths</span>
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="tabular font-display text-2xl font-semibold leading-none text-ink-900">{formatPrice(bundle.price)}</span>
+          {bundle.savings && (
+            <>
+              <s className="tabular text-sm text-ink-400">{formatPrice(bundle.savings.referencePrice)}</s>
+              <span className="rounded-full bg-sage-100 px-2 py-0.5 text-xs font-semibold text-sage-700">Save {bundle.savings.percent}%</span>
+            </>
+          )}
+        </span>
+      </Link>
+      {owned ? (
+        <Button to={ROUTES.library} size="sm" variant="soft">
+          In your library
+        </Button>
+      ) : (
+        <AddToCartButton slug={bundle.slug} variant="accent" label="Get the complete pack" className="w-full sm:w-auto" />
+      )}
+    </div>
+  )
+}
+
 export default function Hero() {
   const days = useDaysToExam()
   const { data: bundles } = useApi('/products?kind=bundle&limit=20')
   const bySlug = new Map((bundles ?? []).map((bundle) => [bundle.slug, bundle]))
+  const allPack = bySlug.get(ALL_PACK)
 
   return (
     <section className="relative overflow-hidden border-b border-line-soft">
@@ -152,7 +183,7 @@ export default function Hero() {
       <PencilArt className="pointer-events-none absolute bottom-6 left-[2%] hidden w-28 -rotate-12 animate-float text-ink-500 xl:block" />
       <BulbArt className="pointer-events-none absolute bottom-4 right-[11%] hidden w-14 animate-float-slow text-ink-500 xl:block" />
 
-      <div className="page-container relative grid items-center gap-12 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:py-20">
+      <div className="page-container relative grid items-center gap-12 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:pb-14 lg:pt-10">
         <div>
           <div className="animate-rise mb-4 flex flex-wrap items-center gap-3">
             <FounderPill />
@@ -183,7 +214,7 @@ export default function Hero() {
             <Button to={ROUTES.notes} variant="accent" size="md" iconRight={ArrowRight}>
               Browse the notes
             </Button>
-            <Button to={FREE_CHAPTER_PATH} variant="outline" size="md" icon={BookOpen}>
+            <Button to={SAMPLE_PATH} variant="outline" size="md" icon={BookOpen}>
               See a free sample
             </Button>
           </div>
@@ -200,6 +231,7 @@ export default function Hero() {
 
         <div>
           <PosterFan bySlug={bySlug} />
+          {allPack && <AllPackOffer bundle={allPack} />}
         </div>
       </div>
     </section>

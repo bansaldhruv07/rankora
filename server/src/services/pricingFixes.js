@@ -7,14 +7,14 @@ import { standardSamplePages } from './samplePages.js'
 // target, so running it again changes nothing. Past orders are never touched.
 const ALL_PACK = 'jee-complete-pcm'
 const ALL_PACK_PAISE = 79900
-const FREE_CHAPTER = 'laws-of-motion'
+// Was briefly free in full; it is sold like any other chapter.
+const LAWS = 'laws-of-motion'
 const ELECTROSTATICS = 'electrostatics-copyrightdhruv-bhoomi-3'
 const EM_WAVES = 'electromagnetic-waves-3'
 const DUPLICATE = 'ray-optics-3'
 const KEPT = 'ray-optics-2'
 const STRAY = /\s*copyright\s*@\s*dhruv\s*bhoomi/gi
 
-const range = (n) => Array.from({ length: n }, (_, i) => i + 1)
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
 // What would change, as { slug, field, before, after }, plus warnings for anything that was skipped.
@@ -39,18 +39,15 @@ export async function planPricingFixes() {
   // The struck "was" price is no longer used: packs are compared with the notes they hold, single notes with nothing.
   for (const p of products) if (p.mrpPaise != null) set(p, 'mrpPaise', undefined)
 
-  const free = required(FREE_CHAPTER)
-  if (free) {
-    if (!free.file?.pages) warnings.push(`${FREE_CHAPTER}: has no PDF, not made free`)
-    else {
-      set(free, 'previewPages', range(free.file.pages))
-      set(free, 'freeChapter', true)
-    }
+  const laws = required(LAWS)
+  if (laws?.freeChapter) {
+    set(laws, 'freeChapter', false)
+    set(laws, 'previewPages', standardSamplePages(laws.file?.pages ?? 0))
   }
 
   // Notes with no sample get the standard one. A single-page note cannot have one without giving all of it away.
   for (const p of products) {
-    if (p.kind !== 'note' || p.status !== 'published' || p.slug === FREE_CHAPTER || p.previewPages?.length || !p.file?.key) continue
+    if (p.kind !== 'note' || p.status !== 'published' || p.previewPages?.length || !p.file?.key) continue
     const next = standardSamplePages(p.file.pages ?? 0)
     if (next.length) set(p, 'previewPages', next)
     else warnings.push(`${p.slug}: ${p.file.pages ?? 0} page(s), stays without a free sample`)
